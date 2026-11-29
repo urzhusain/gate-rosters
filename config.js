@@ -1,6 +1,6 @@
 /* Gate Roster Desk: live settings. Claude updates this file when timings or instructions change. */
 window.ROSTER_CONFIG={
-updated:"28 Nov 2026, 4:50 PM",
+updated:"29 Nov 2026, 5:50 PM",
 g4Std:{
   1:["8:35 AM","3:30 PM","8:35","3:30"],2:["8:35 AM","3:30 PM","8:35","3:30"],3:["8:35 AM","3:30 PM","8:35","3:30"],4:["8:35 AM","3:30 PM","8:35","3:30"],
   5:["8:00 AM","3:30 PM","8:00","3:30"],6:["8:00 AM","1:45 PM","8:00","1:45"]
@@ -34,7 +34,12 @@ programs:[
   {gate:"g8",from:"2026-11-30",to:"2026-11-30",
    en:"Saire Ilmi of Aljamea-tus-Saifiyah (Raza granted): MSB Mombasa",gu:"સૈરે ઇલ્મી, અલજામિયા-તુસ-સૈફિયા (રઝા મળેલ છે): MSB મોમ્બાસા",
    time:["Arrival 2:00 PM","બપોરે 2:00 વાગ્યે આગમન"],gateName:["Gate 8 (opposite Kisvat collection)","ગેટ 8 (કિસ્વત કલેક્શનની સામે)"],
-   people:["10 students (farzando) of MSB Mombasa","MSB મોમ્બાસાના 10 વિદ્યાર્થીઓ (ફરઝંદો)"],pass:["Students carry their ID cards. Responsible person: Abdul Qadir bs Vajihi (+91 9106552818).","વિદ્યાર્થીઓ ID કાર્ડ સાથે લાવશે. જવાબદાર વ્યક્તિ: અબ્દુલ કાદિર બી.એસ. વાજીહી (+91 9106552818)."],recv:null}
+   people:["10 students (farzando) of MSB Mombasa","MSB મોમ્બાસાના 10 વિદ્યાર્થીઓ (ફરઝંદો)"],pass:["Students carry their ID cards. Responsible person: Abdul Qadir bs Vajihi (+91 9106552818).","વિદ્યાર્થીઓ ID કાર્ડ સાથે લાવશે. જવાબદાર વ્યક્તિ: અબ્દુલ કાદિર બી.એસ. વાજીહી (+91 9106552818)."],recv:null},
+  {gate:"g8",from:"2026-11-30",to:"2026-11-30",
+   en:"Tilawat dua: Thhayo na bhaiyo entering by Gate 8 (Raza granted)",gu:"તિલાવત દુઆ: થ્થાયો ના ભાઈઓ ગેટ 8 થી પ્રવેશ કરશે (રઝા મળેલ છે)",
+   time:["8:30 AM","સવારે 8:30 વાગ્યે"],gateName:["Gate 8","ગેટ 8"],
+   people:["50 thhayo na bhaiyo, all entering by Gate 8","50 થ્થાયો ના ભાઈઓ, બધા ગેટ 8 થી પ્રવેશ કરશે"],
+   pass:["Responsible person: Murtaza bhai Barsi. Contact number not given yet.","જવાબદાર વ્યક્તિ: મુર્તઝા ભાઈ બરસી. સંપર્ક નંબર હજુ મળ્યો નથી."],recv:null}
 ],
 /* notes: gates is "all" or a list of ids: g1 g4 g6 g8 m7 mf mb rm ys */
 notes:[]
