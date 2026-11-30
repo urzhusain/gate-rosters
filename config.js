@@ -1,6 +1,6 @@
 /* Gate Roster Desk: live settings. Claude updates this file when timings or instructions change. */
 window.ROSTER_CONFIG={
-updated:"29 Nov 2026, 5:50 PM",
+updated:"30 Nov 2026, 11:40 AM",
 g4Std:{
   1:["8:35 AM","3:30 PM","8:35","3:30"],2:["8:35 AM","3:30 PM","8:35","3:30"],3:["8:35 AM","3:30 PM","8:35","3:30"],4:["8:35 AM","3:30 PM","8:35","3:30"],
   5:["8:00 AM","3:30 PM","8:00","3:30"],6:["8:00 AM","1:45 PM","8:00","1:45"]
@@ -39,7 +39,17 @@ programs:[
    en:"Tilawat dua: Thhayo na bhaiyo entering by Gate 8 (Raza granted)",gu:"તિલાવત દુઆ: થ્થાયો ના ભાઈઓ ગેટ 8 થી પ્રવેશ કરશે (રઝા મળેલ છે)",
    time:["8:30 AM","સવારે 8:30 વાગ્યે"],gateName:["Gate 8","ગેટ 8"],
    people:["50 thhayo na bhaiyo, all entering by Gate 8","50 થ્થાયો ના ભાઈઓ, બધા ગેટ 8 થી પ્રવેશ કરશે"],
-   pass:["Responsible person: Murtaza bhai Barsi. Contact number not given yet.","જવાબદાર વ્યક્તિ: મુર્તઝા ભાઈ બરસી. સંપર્ક નંબર હજુ મળ્યો નથી."],recv:null}
+   pass:["Responsible person: Murtaza bhai Barsi. Contact number not given yet.","જવાબદાર વ્યક્તિ: મુર્તઝા ભાઈ બરસી. સંપર્ક નંબર હજુ મળ્યો નથી."],recv:null},
+  {gate:"g8",from:"2026-12-01",to:"2026-12-01",
+   en:"Urs night of Syedna Ismail Badruddin Moula RA: mehmano (guests) and asateza for majlis and jaman",gu:"સૈયદના ઇસ્માઈલ બદરુદ્દીન મૌલા RA ની ઉર્સ નાઈટ: મહેમાનો અને અસાતેઝા મજલિસ અને જમણ માટે આવશે",
+   time:["From 6:00 PM (watchmen to be informed from 6 PM)","સાંજે 6:00 વાગ્યાથી (વોચમેનને 6 વાગ્યાથી જાણ કરવી)"],gateName:["Gate 8","ગેટ 8"],
+   people:["Mehmano and asateza, for majlis and jaman. Number not given yet.","મજલિસ અને જમણ માટે મહેમાનો અને અસાતેઝા. સંખ્યા હજુ જણાવેલ નથી."],
+   pass:["General event: ID cards will not be possible. Please allow entry without ID. Contact number not given yet.","જનરલ પ્રોગ્રામ છે: ID કાર્ડ શક્ય નથી. ID વગર પ્રવેશ આપવો. સંપર્ક નંબર હજુ મળ્યો નથી."],recv:null},
+  {gate:"g1",from:"2026-12-01",to:"2026-12-01",
+   en:"Urs night of Syedna Ismail Badruddin Moula RA: mehmano (guests) and asateza for majlis and jaman",gu:"સૈયદના ઇસ્માઈલ બદરુદ્દીન મૌલા RA ની ઉર્સ નાઈટ: મહેમાનો અને અસાતેઝા મજલિસ અને જમણ માટે આવશે",
+   time:["From 6:00 PM (watchmen to be informed from 6 PM)","સાંજે 6:00 વાગ્યાથી (વોચમેનને 6 વાગ્યાથી જાણ કરવી)"],gateName:["Gate 1","ગેટ 1"],
+   people:["Mehmano and asateza, for majlis and jaman. Number not given yet.","મજલિસ અને જમણ માટે મહેમાનો અને અસાતેઝા. સંખ્યા હજુ જણાવેલ નથી."],
+   pass:["General event: ID cards will not be possible. Please allow entry without ID. Contact number not given yet.","જનરલ પ્રોગ્રામ છે: ID કાર્ડ શક્ય નથી. ID વગર પ્રવેશ આપવો. સંપર્ક નંબર હજુ મળ્યો નથી."],recv:null}
 ],
 /* notes: gates is "all" or a list of ids: g1 g4 g6 g8 m7 mf mb rm ys */
 notes:[]
