@@ -791,11 +791,11 @@ function heatmap(days,posts,map){
   return '<div class="scr"><svg viewBox="0 0 '+W+' '+H+'" style="width:100%;min-width:'+Math.min(W,560)+'px" role="img" aria-label="Rounds completed by gate and day">'+s+'</svg></div>'+
    '<div class="lg"><span><i style="background:var(--c1)"></i>Checked</span><span><i style="background:var(--c4)"></i>Late guard</span><span><i style="background:var(--bad)"></i>Absent found</span><span><i style="background:var(--line)"></i>Not checked</span><span class="muted">Top row Day, bottom row Night</span></div>'}
 function roundMatrix(list,days){
-  var ids=['S1','S2','S4','C4'],by={};list.forEach(function(r){by[r.date+'|'+r.id]=r});
+  var ids=['S1','S2','S4','N1','N2','N3','C4'],by={};list.forEach(function(r){by[r.date+'|'+r.id]=r});
   var cell=function(r){if(!r)return '<td></td>';var c=r.status==='done'?'var(--ok)':r.status==='missed'?'var(--bad)':r.status==='open'?'var(--c4)':'var(--line)',tx=r.status==='done'?'✓':r.status==='missed'?'✗':r.status==='open'?'…':'·';
     return '<td style="text-align:center"><span title="'+esc(r.name+' · '+r.date+' · '+r.done+' of '+r.total+' gates ('+r.status+')')+'" style="display:inline-block;min-width:26px;padding:2px 0;border-radius:6px;background:'+c+';color:'+(r.status==='upcoming'?'var(--mute)':'#fff')+';font-weight:800">'+tx+'</span></td>'};
   var rows=days.slice().reverse().filter(function(d){return ids.some(function(i){return by[d+'|'+i]})}).slice(0,14).map(function(d){return '<tr><td>'+dShort(d)+'</td>'+ids.map(function(i){return cell(by[d+'|'+i])}).join('')+'</tr>'}).join('');
-  return '<div class="scr"><table><tr><th>Day</th>'+ids.map(function(i){return '<th style="text-align:center">'+i+'</th>'}).join('')+'</tr>'+rows+'</table></div><div class="lg"><span><i style="background:var(--ok)"></i>Done</span><span><i style="background:var(--bad)"></i>Missed</span><span><i style="background:var(--c4)"></i>Open now</span><span class="muted">S1 9 AM · S2 any time 11:30 AM to 7 PM · S4 7:30 PM · C4 6:30 AM</span></div>'}
+  return '<div class="scr"><table><tr><th>Day</th>'+ids.map(function(i){return '<th style="text-align:center">'+i+'</th>'}).join('')+'</tr>'+rows+'</table></div><div class="lg"><span><i style="background:var(--ok)"></i>Done</span><span><i style="background:var(--bad)"></i>Missed</span><span><i style="background:var(--c4)"></i>Open now</span><span class="muted">S1 9 AM · S2 any time 11:30 AM to 7 PM · S4 7:30 PM · N1 10 PM · N2 12:30 AM · N3 3:30 AM (night supervisor) · C4 6:30 AM</span></div>'}
 function listModal(title,rows,fmt,empty){
   var d=modal('<h2>'+esc(title)+'</h2>'+(rows.length?'<div class="muted" style="margin-bottom:6px">'+rows.length+' found</div>'+rows.slice().sort(function(a,b){return (b.date+b.time).localeCompare(a.date+a.time)}).map(function(c){return '<div style="border-top:1px solid var(--line);padding:8px 0">'+fmt(c)+'</div>'}).join(''):'<div class="flag ok">'+esc(empty)+'</div>')+'<button class="btn o" id="lmx">Close</button>');
   $('#lmx',d).onclick=function(){d.remove()}}
@@ -954,7 +954,7 @@ function viewHeadDash(){
       repeatCard(cs,raised)+responseCard(raised)+'</div>'+
       '<div class="dg tp'+(S.dtab==='rnd'?' on':'')+'" data-tp="rnd">'+
       (rs[5]&&rs[5].ok?cpCard(rs[5].checkpoints):'')+
-      '<div class="card w2"><div class="ct">Round discipline</div><div class="cs">Each round must reach at least '+Math.round((S.minCover||0.9)*100)+'% of gates inside its time. S1 = supervisor morning round, S2 = supervisor day round, S4 = supervisor evening round of the night watchmen, C4 = Control Room round, once a day at any time.</div>'+roundMatrix(RL,days)+'</div>'+
+      '<div class="card w2"><div class="ct">Round discipline</div><div class="cs">Each round must reach at least '+Math.round((S.minCover||0.9)*100)+'% of gates inside its time. S1 = supervisor morning round, S2 = supervisor day round, S4 = supervisor evening round of the night watchmen, N1 to N3 = night supervisor rounds, C4 = Control Room round, once a day at any time.</div>'+roundMatrix(RL,days)+'</div>'+
       '<div class="card w2"><div class="ct">Round scan map</div><div class="cs">Which gates were checked, each day and shift</div>'+heatmap(days,S.posts,map)+'</div>'+'</div>'+
       '<div class="dg tp'+(S.dtab==='iss'?' on':'')+'" data-tp="iss">'+
       '<div class="card w2"><div class="ct">Issues raised vs resolved, per day</div><div class="lg"><span><i style="background:var(--c1)"></i>Raised</span><span><i style="background:var(--c2)"></i>Resolved</span></div>'+dailyChart(days,perDayR,perDayS)+tbl+'</div>'+
@@ -1017,7 +1017,7 @@ function confirmCp(c,done){
 /* ---------- rounds and alerts ---------- */
 function rChip(r){if(r.status==='done'&&r.late)return '<span class="chip grn">Done (late)</span>';var m={done:['grn','Done'],open:['yel','Open now'],missed:['red','Missed'],upcoming:['','Later']}[r.status]||['',r.status];return '<span class="chip '+m[0]+'">'+m[1]+'</span>'}
 function roundsCard(list){
-  var t=ymd(0),y=ymd(-1),show=list.filter(function(r){return (r.date===t)||(r.date===y&&r.status!=='upcoming'&&r.role==='control')}).slice().reverse();
+  var t=ymd(0),y=ymd(-1),show=list.filter(function(r){return (r.date===t)||(r.date===y&&r.status!=='upcoming'&&(r.role==='control'||r.nsup))}).slice().reverse();
   if(S.role==='control')show=show.filter(function(r){return r.date===t||r.status==='missed'||r.status==='open'||r.status==='done'});
   var open=show.filter(function(r){return r.status==='open'})[0];
   var h='<div class="card"><b>Rounds</b>'+(open?'<div class="flag ok" style="margin:0"><b>'+esc(open.name)+'</b> is open until '+esc(open.to)+'. '+open.done+' of '+open.total+' gates checked'+(open.missing.length?'. Still to check: '+esc(open.missing.slice(0,5).join(', '))+(open.missing.length>5?'…':''):'. All done.')+'</div><button class="btn s" data-tab-go="round">Start round</button>':'<div class="muted">No round is open right now.</div>');
@@ -1050,7 +1050,7 @@ function openSupRounds(list){
   var t=ymd(0),l=list.filter(function(r){return r.date===t||r.date===ymd(-1)});
   listModal2('Supervisor rounds',(l.length?l.map(function(r){return '<div style="border-top:1px solid var(--line);padding:8px 0"><div class="row" style="justify-content:space-between;gap:8px"><span><b>'+esc(r.name)+'</b><br><small class="muted">'+(r.date===t?'Today ':'Yesterday ')+esc(r.from)+' to '+esc(r.to)+(r.status==='upcoming'?'':' · '+r.done+' of '+r.total+' gates checked')+'</small></span>'+rChip(r)+'</div>'+(r.status!=='upcoming'&&r.missing.length?'<small class="muted">Not checked: '+esc(r.missing.join(', '))+'</small>':'')+'</div>'}).join(''):'<div class="muted">No supervisor rounds yet.</div>')+'<div class="muted" style="margin-top:6px">See each gate check and its photo in Today by gate.</div>')}
 function roundStats(list){
-  var t=ymd(0),y=ymd(-1),mine=list.filter(function(r){return r.date===t||(r.date===y&&r.role==='control'&&r.status!=='upcoming')});
+  var t=ymd(0),y=ymd(-1),mine=list.filter(function(r){return r.date===t||(r.date===y&&(r.role==='control'||r.nsup)&&r.status!=='upcoming')});
   var miss=mine.filter(function(r){return r.status==='missed'&&r.date===t||(r.status==='missed'&&r.date===y)}).length,open=mine.filter(function(r){return r.status==='open'})[0],today=list.filter(function(r){return r.date===t}),done=today.filter(function(r){return r.status==='done'}).length;
   return {miss:miss,open:open,done:done,total:today.length}}
 function ntile(key,label,count,sub,tone,badge){return '<button type="button" class="nt '+(tone||'')+'" data-n="'+key+'">'+(badge?'<span class="nb">'+badge+'</span>':'')+'<span class="nl">'+esc(label)+'</span><span class="nc">'+count+'</span><span class="ns">'+esc(sub||'')+'</span></button>'}
