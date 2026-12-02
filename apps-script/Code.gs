@@ -291,7 +291,7 @@ function bootstrap_(role, name) {
   var s = settings_();
   try { alertTick_(); } catch (e) {}
   return {
-    ok: true, role: role, name: name, nightOff: NIGHT_OFF, overdueHours: Number(s.overdue_hours) || 24, rounds: ROUNDS, minCover: Number(s.min_cover) || 0.9,
+    ok: true, role: role, name: name, nightSup: role === 'supervisor' && isNightSup_(name), nightOff: NIGHT_OFF, overdueHours: Number(s.overdue_hours) || 24, rounds: ROUNDS, minCover: Number(s.min_cover) || 0.9,
     posts: rows_('Posts').map(function (r) { return r.Post; }).filter(String),
     guards: rows_('Guards').filter(function (g) { return g.Status !== 'Left'; }).map(guardOut_),
     boardToken: role === 'supervisor' ? '' : boardToken_(''),
