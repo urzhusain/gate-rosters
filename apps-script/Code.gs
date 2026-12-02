@@ -702,6 +702,8 @@ function dateAdd_(d, n) { var x = new Date(d + 'T12:00:00+05:30'); x.setDate(x.g
 function roundList_(dates, checks, rm) {
   var firstT = Infinity; rows_('Checks').forEach(function (c) { var x = ts_(c.Time); if (x < firstT) firstT = x; });
   var minCover = Number(settings_().min_cover) || 0.9, req = requiredPosts_(), now = new Date().getTime(), out = [];
+  /* Night supervisor(s): Users rows with Role = supervisor and Gates = Night. Night rounds count only their checks; day supervisor rounds ignore their checks. */
+  var nightNames = {}; rows_('Users').forEach(function (u) { if (String(u.Role).trim().toLowerCase() === 'supervisor' && String(u.Gates).trim().toLowerCase() === 'night') nightNames[String(u.Name).trim().toLowerCase()] = 1; });
   dates.forEach(function (d) {
     ROUNDS.forEach(function (R) {
       var dd = R.next ? dateAdd_(d, 1) : d;
@@ -710,6 +712,7 @@ function roundList_(dates, checks, rm) {
       if (R.after && en < ts_(R.after)) return;
       checks.forEach(function (c) {
         if ((c.Role || roleOfName_(c.By, rm)) !== R.role) return;
+        if (R.role === 'supervisor' && (R.who === 'night') !== !!nightNames[String(c.By).trim().toLowerCase()]) return;
         var t = ts_(c.Time); if (t >= st && t <= lim) { posts[c.Post] = 1; if (t > en) late = true; }
       });
       var rq = R.night ? req.filter(function (p) { return NIGHT_OFF.indexOf(p) < 0; }) : req;
