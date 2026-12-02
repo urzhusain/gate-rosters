@@ -49,11 +49,12 @@ function setup() {
   var s = ss.getSheetByName('Summary') || ss.insertSheet('Summary');
   s.clear();
   s.getRange(1, 1, 1, 4).setValues([['Source', 'Orders', 'Amount (Rs)', 'Share of amount']]).setFontWeight('bold').setBackground('#1F3A5F').setFontColor('#FFFFFF');
+  s.getRange(2, 1, SOURCES.length, 1).setValues(SOURCES.map(function (x) { return [x]; }));
   var rows = SOURCES.map(function (x, i) {
     var r = i + 2;
-    return [x, '=COUNTIF(Answers!$E$2:$E$15,A' + r + ')', '=SUMIF(Answers!$E$2:$E$15,A' + r + ',Answers!$D$2:$D$15)', '=IFERROR(C' + r + '/$C$10,0)'];
+    return ['=COUNTIF(Answers!$E$2:$E$15,A' + r + ')', '=SUMIF(Answers!$E$2:$E$15,A' + r + ',Answers!$D$2:$D$15)', '=IFERROR(C' + r + '/$C$10,0)'];
   });
-  s.getRange(2, 1, rows.length, 4).setFormulas(rows);
+  s.getRange(2, 2, rows.length, 3).setFormulas(rows);
   s.getRange(9, 1, 1, 4).setValues([['Not answered yet', '=COUNTA(Answers!$A$2:$A$15)-SUM(B2:B8)', '=SUM(Answers!$D$2:$D$15)-SUM(C2:C8)', '=IFERROR(C9/$C$10,0)']]);
   s.getRange(10, 1, 1, 4).setValues([['Total', '=SUM(B2:B9)', '=SUM(C2:C9)', '']]).setFontWeight('bold');
   s.getRange(2, 3, 9, 1).setNumberFormat('#,##0');
