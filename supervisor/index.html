@@ -141,7 +141,7 @@ function nowMin(){var t=new Date(Date.now()+5.5*36e5);return t.getUTCHours()*60+
 function outsideShiftC(sh,x){if(sh==='Day')return x>=1260||x<420;if(sh==='Night')return x>=540&&x<1140;return false}
 function hhmm(x){return ('0'+Math.floor(x/60)).slice(-2)+':'+('0'+x%60).slice(-2)}
 function defShift(){var h=new Date().getHours();return (h>=8&&h<20)?'Day':'Night'}
-function thumb(id,sz){return 'https://drive.google.com/thumbnail?id='+encodeURIComponent(id)+'&sz=w'+(sz||600)}
+function thumb(id,sz){return 'https://drive.google.com/thumbnail?id='+encodeURIComponent(id)+'&sz=w'+(sz||900)}
 function gInfo(id){return (S.guards||[]).filter(function(g){return g.id===id})[0]||{}}
 function phoneLinks(ph){var d=String(ph||'').replace(/\D/g,'');if(!d)return '<span class="muted">no number</span>';var n=d.length===10?'91'+d:d;return '<a href="tel:+'+n+'">📞 '+esc(ph)+'</a> · <a href="https://wa.me/'+n+'" target="_blank" rel="noopener">WhatsApp</a>'}
 function miniPh(id,sz){return id?'<a href="'+full(id)+'" target="_blank" rel="noopener"><img alt="" src="'+thumb(id,200)+'" style="width:'+(sz||56)+'px;height:'+(sz||56)+'px;object-fit:cover;border-radius:8px;border:1px solid var(--line);vertical-align:middle"></a>':''}
@@ -732,7 +732,7 @@ function viewReview(){
     var h='<div class="rvg">'+S6.map(function(x){return '<button type="button" class="rvb'+(sec===x[0]?' on':'')+'" data-s="'+x[0]+'"><span class="l">'+x[1]+'</span><span class="v">'+x[2]+'</span><span class="s'+(x[4]?' bad':'')+'">'+x[3]+'</span></button>'}).join('')+'</div><div class="card" id="rvl" style="margin-top:12px"></div>';
     $('#rv').outerHTML='<div id="rv">'+h+'</div>';
     var hm=function(t){return String(t).slice(5,16).replace(' ',' · ')};
-    var ph=function(id){return id?'<a href="'+full(id)+'" target="_blank" rel="noopener"><img alt="Photo" loading="lazy" src="'+thumb(id,500)+'"></a>':'<div class="noph">No photo</div>'};
+    var ph=function(id){return id?'<a href="'+full(id)+'" target="_blank" rel="noopener"><img alt="Photo" loading="lazy" src="'+thumb(id,900)+'"></a>':'<div class="noph">No photo</div>'};
     var chk=function(c){return '<div class="pc">'+ph(c.photo)+'<div class="pt"><b>'+esc(c.post)+'</b> · '+esc(c.shift)+'<br><small class="muted">'+hm(c.time)+' · by '+esc(c.by)+'</small><br>'+
       '<span class="chip '+(c.presence==='Absent'?'red':c.presence==='Late'?'yel':'grn')+'">'+esc(c.presence)+'</span> '+esc(c.guard||'')+(c.type&&c.type!=='Regular'?' <small>('+esc(c.type)+')</small>':'')+
       (c.flags?String(c.flags).split(' | ').map(function(f){return '<div class="fl"'+(/^(DOUBLE|ABSENT|SAME PHOTO|NO LOCATION|LOCATION|NEW GUARD|LATE)/.test(f)?'':' style="color:var(--mute);font-weight:400"')+'>'+esc(f)+'</div>'}).join(''):'')+(c.remark?'<small class="muted">'+esc(c.remark)+'</small>':'')+'</div></div>'};
