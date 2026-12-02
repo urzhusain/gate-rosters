@@ -114,11 +114,23 @@ function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localSto
 function toast(m){var t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(function(){t.remove()},2600)}
 function newestFirst(r){try{if(r&&r.ok){var k=function(x){return String(x||'')};if(r.issues)r.issues.sort(function(a,b){return k(b.created).localeCompare(k(a.created))});if(r.checks)r.checks.sort(function(a,b){return k(b.time).localeCompare(k(a.time))});if(r.checkpoints)r.checkpoints.sort(function(a,b){return a.date===b.date?k(b.from).localeCompare(k(a.from)):k(b.date).localeCompare(k(a.date))})}}catch(e){}return r}
 var READ_ONLY={bootstrap:1,checks:1,issues:1,rounds:1,alerts:1,checkpoints:1,managers:1,myGates:1};
+var BQ=null;
+function post1(body){return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)}).then(function(r){return r.json()})}
+var NOCONN={ok:false,error:'No connection. Check your internet and try again.'};
+/* Read requests made in the same instant are sent together as one request: the server reads the sheets once and the page loads much faster. */
+function flushBatch(){
+  var q=BQ;BQ=null;if(!q||!q.length)return;
+  if(q.length===1){post1(q[0].b).then(newestFirst).catch(function(){return NOCONN}).then(q[0].res);return}
+  var b0=q[0].b;
+  post1({action:'multi',pin:b0.pin,phone:b0.phone,by:b0.by,calls:q.map(function(x){return x.b})}).then(function(r){
+    q.forEach(function(x,i){var o=r&&r.ok&&r.results&&r.results[i]?r.results[i]:(r&&!r.ok&&r.error?{ok:false,error:r.error}:NOCONN);x.res(newestFirst(o))})
+  }).catch(function(){q.forEach(function(x){x.res(NOCONN)})})}
 function call(action,data){
   if(S.realRole&&S.role!==S.realRole&&!READ_ONLY[action])return Promise.resolve({ok:false,error:'View only: you are seeing the '+roleName()+' screens. Switch back to Head Office to make changes.'});
   if(!API)return Promise.resolve({ok:false,error:'The app is not connected yet. Setup is pending.'});
-  var body=JSON.stringify(Object.assign({action:action,pin:S.pin,phone:S.phone||'',by:S.name},S.viewMgr&&S.realRole==='head'?{asManager:S.viewMgr.name}:{},data||{}));
-  return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:body}).then(function(r){return r.json()}).then(newestFirst).catch(function(){return {ok:false,error:'No connection. Check your internet and try again.'}});
+  var b=Object.assign({action:action,pin:S.pin,phone:S.phone||'',by:S.name},S.viewMgr&&S.realRole==='head'?{asManager:S.viewMgr.name}:{},data||{});
+  if(READ_ONLY[action]){return new Promise(function(res){if(!BQ){BQ=[];setTimeout(flushBatch,30)}BQ.push({b:b,res:res})})}
+  return post1(b).then(newestFirst).catch(function(){return NOCONN})
 }
 function nowIST(){return new Date()}
 function parseT(s){return new Date(String(s).replace(' ','T')+'+05:30')}
