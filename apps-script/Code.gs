@@ -267,35 +267,50 @@ function doPost(e) {
     var user = userOf_(q.pin, q.phone);
     if (!user) return json_({ ok: false, error: q.phone ? 'Wrong mobile number or password' : 'Wrong PIN' });
     var role = user.role, by = user.name;
-    if (role === 'manager') return json_(managerAction_(q, user));
-    /* Head Office "View as Building Manager": read-only, sees exactly what that manager sees. */
-    if (role === 'head' && q.asManager && (q.action === 'myGates' || q.action === 'issues')) {
-      var mg = managersOut_().filter(function (x) { return x.name === String(q.asManager); })[0];
-      if (!mg) return json_({ ok: false, error: 'Manager not found' });
-      return json_(managerAction_(q, { name: mg.name, role: 'manager', gates: mg.gates }));
+    /* Batch: the app sends several READ requests at once and gets all answers from one run (sheets are read only once). */
+    if (q.action === 'multi') {
+      var READ = { bootstrap: 1, checks: 1, issues: 1, rounds: 1, alerts: 1, checkpoints: 1, managers: 1, myGates: 1 };
+      return json_({ ok: true, results: (q.calls || []).slice(0, 12).map(function (c) {
+        c = c || {};
+        if (!READ[c.action]) return { ok: false, error: 'Not allowed in a batch' };
+        try { return act_(c, user); } catch (err) { return { ok: false, error: String(err && err.message || err) }; }
+      }) });
     }
-    switch (q.action) {
-      case 'bootstrap': return json_(bootstrap_(role, by));
-      case 'managers': return json_(role === 'head' ? { ok: true, managers: managersOut_() } : { ok: false, error: 'Only Head Office' });
-      case 'saveManager': return json_(saveManager_(q, role));
-      case 'resetBoard': return json_(resetBoard_(role, q));
-      case 'addGuard': return json_(addGuard_(q, by, role));
-      case 'updateGuard': return json_(updateGuard_(q, by, role));
-      case 'rounds': return json_(roundsOut_(role, q, by));
-      case 'alerts': return json_(alertsOut_(role));
-      case 'checkpoints': return json_(cpOut_(q));
-      case 'submitCheckpoint': return json_(cpSubmit_(q, by, role));
-      case 'submitCheck': return json_(submitCheck_(q, by, role));
-      case 'raiseIssue': return json_(raiseIssue_(q, by, role));
-      case 'issues': return json_(listIssues_(role, q));
-      case 'updateIssue': return json_(updateIssue_(q, by, role));
-      case 'checks': return json_(listChecks_(q.from || q.date || today_(), q.to || q.from || q.date || today_()));
-      default: return json_({ ok: false, error: 'Unknown action' });
-    }
+    return json_(act_(q, user));
   } catch (err) {
     return json_({ ok: false, error: String(err && err.message || err) });
   } finally {
     try { lock.releaseLock(); } catch (x) {}
+  }
+}
+
+/** Runs one request for a signed-in user and returns the plain result object. */
+function act_(q, user) {
+  var role = user.role, by = user.name;
+  if (role === 'manager') return managerAction_(q, user);
+  /* Head Office "View as Building Manager": read-only, sees exactly what that manager sees. */
+  if (role === 'head' && q.asManager && (q.action === 'myGates' || q.action === 'issues')) {
+    var mg = managersOut_().filter(function (x) { return x.name === String(q.asManager); })[0];
+    if (!mg) return { ok: false, error: 'Manager not found' };
+    return managerAction_(q, { name: mg.name, role: 'manager', gates: mg.gates });
+  }
+  switch (q.action) {
+    case 'bootstrap': return bootstrap_(role, by);
+    case 'managers': return role === 'head' ? { ok: true, managers: managersOut_() } : { ok: false, error: 'Only Head Office' };
+    case 'saveManager': return saveManager_(q, role);
+    case 'resetBoard': return resetBoard_(role, q);
+    case 'addGuard': return addGuard_(q, by, role);
+    case 'updateGuard': return updateGuard_(q, by, role);
+    case 'rounds': return roundsOut_(role, q, by);
+    case 'alerts': return alertsOut_(role);
+    case 'checkpoints': return cpOut_(q);
+    case 'submitCheckpoint': return cpSubmit_(q, by, role);
+    case 'submitCheck': return submitCheck_(q, by, role);
+    case 'raiseIssue': return raiseIssue_(q, by, role);
+    case 'issues': return listIssues_(role, q);
+    case 'updateIssue': return updateIssue_(q, by, role);
+    case 'checks': return listChecks_(q.from || q.date || today_(), q.to || q.from || q.date || today_());
+    default: return { ok: false, error: 'Unknown action' };
   }
 }
 
