@@ -147,11 +147,11 @@ function phoneLinks(ph){var d=String(ph||'').replace(/\D/g,'');if(!d)return '<sp
 function miniPh(id,sz){return id?'<a href="'+full(id)+'" target="_blank" rel="noopener"><img alt="" src="'+thumb(id,200)+'" style="width:'+(sz||56)+'px;height:'+(sz||56)+'px;object-fit:cover;border-radius:8px;border:1px solid var(--line);vertical-align:middle"></a>':''}
 function gx(c){var g=gInfo(c.guardId);return '<div style="display:flex;gap:8px;align-items:center;margin-top:4px">'+miniPh(c.photo||g.photo)+'<span style="font-size:13px">'+(g.phone?phoneLinks(g.phone):'')+'</span></div>'}
 function full(id){return 'https://drive.google.com/file/d/'+encodeURIComponent(id)+'/view'}
-function compress(file){return new Promise(function(res){
+function compress(file,mx,ql){return new Promise(function(res){
   if(!file)return res('');
   var u=URL.createObjectURL(file),im=new Image();
-  im.onload=function(){try{var m=1000,s=Math.min(1,m/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*s);c.height=Math.round(im.naturalHeight*s);
-    c.getContext('2d').drawImage(im,0,0,c.width,c.height);var o=c.toDataURL('image/jpeg',0.68);URL.revokeObjectURL(u);res(o)}catch(e){res('')}};
+  im.onload=function(){try{var m=mx||1600,s=Math.min(1,m/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*s);c.height=Math.round(im.naturalHeight*s);
+    c.getContext('2d').drawImage(im,0,0,c.width,c.height);var o=c.toDataURL('image/jpeg',ql||0.8);URL.revokeObjectURL(u);res(o)}catch(e){res('')}};
   im.onerror=function(){URL.revokeObjectURL(u);res('')};im.src=u})}
 
 /* ---------- in-page camera: keeps the browser open (no jump to the phone's camera app) ---------- */
@@ -170,15 +170,15 @@ function compress(file){return new Promise(function(res){
     function close(){try{st&&st.getTracks().forEach(function(t){t.stop()})}catch(x){}d.remove();busy=false}
     function native(){close();el.dataset.native='1';el.click()}
     d.querySelector('#cmx').onclick=close;d.querySelector('#cmn').onclick=native;
-    navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing},width:{ideal:1280},height:{ideal:960}},audio:false}).then(function(s){
+    navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing},width:{ideal:1920},height:{ideal:1440}},audio:false}).then(function(s){
       st=s;v.srcObject=s;v.play&&v.play();
       d.querySelector('#cms').onclick=function(){
         if(!v.videoWidth){return}
-        var m=1280,k=Math.min(1,m/Math.max(v.videoWidth,v.videoHeight)),c=document.createElement('canvas');c.width=Math.round(v.videoWidth*k);c.height=Math.round(v.videoHeight*k);
+        var m=1920,k=Math.min(1,m/Math.max(v.videoWidth,v.videoHeight)),c=document.createElement('canvas');c.width=Math.round(v.videoWidth*k);c.height=Math.round(v.videoHeight*k);
         c.getContext('2d').drawImage(v,0,0,c.width,c.height);
         c.toBlob(function(b){if(!b){native();return}
           try{var f=new File([b],'photo.jpg',{type:'image/jpeg',lastModified:Date.now()}),dt=new DataTransfer();dt.items.add(f);el.files=dt.files;el.dispatchEvent(new Event('change',{bubbles:true}));el.dispatchEvent(new Event('input',{bubbles:true}))}catch(x){close();el.dataset.native='1';el.click();return}
-          close()},'image/jpeg',0.8)}
+          close()},'image/jpeg',0.92)}
     }).catch(function(){native()});
   },true);
 })();
@@ -1024,7 +1024,7 @@ function confirmCp(c,done){
     '<div class="f"><label>'+(photo?'Remark (optional)':'Remark (required if Problem)')+'</label><input id="cpm"></div><div class="err" id="cpe"></div><button class="btn" id="cps">Save</button><button class="btn o" id="cpc">Cancel</button>');
   $('#cpc',d).onclick=function(){d.remove();openCheckpoints(done)};
   $('#cps',d).onclick=function(){var b=this;b.disabled=true;b.textContent='Saving…';
-    compress(photo?$('#cpf',d).files[0]:null).then(function(img){return call('submitCheckpoint',{id:c.id,photo:img,result:photo?'Done':$('#cpr',d).value,remark:$('#cpm',d).value})}).then(function(r){
+    compress(photo?$('#cpf',d).files[0]:null,2000,0.88).then(function(img){return call('submitCheckpoint',{id:c.id,photo:img,result:photo?'Done':$('#cpr',d).value,remark:$('#cpm',d).value})}).then(function(r){
       b.disabled=false;b.textContent='Save';if(!r.ok){$('#cpe',d).textContent=r.error;return}
       toast('Saved');d.remove();openCheckpoints(done)})}}
 /* ---------- rounds and alerts ---------- */
