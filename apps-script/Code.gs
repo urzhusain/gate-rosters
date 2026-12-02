@@ -168,13 +168,19 @@ function setup() {
   SpreadsheetApp.getUi().alert('Setup done. Open the Settings sheet and change the three PINs, then deploy as a Web app.');
 }
 
+/* Per-request read cache: each web request is its own execution, so these start empty every time. Writes clear them. */
+var RC_ = {}, SC_ = null;
 function settings_() {
-  var rows = ss_().getSheetByName('Settings').getDataRange().getValues(), o = {};
-  for (var i = 1; i < rows.length; i++) o[String(rows[i][0])] = String(rows[i][1]);
-  return o;
+  if (!SC_) {
+    var rows = ss_().getSheetByName('Settings').getDataRange().getValues(), o = {};
+    for (var i = 1; i < rows.length; i++) o[String(rows[i][0])] = String(rows[i][1]);
+    SC_ = o;
+  }
+  var c = {}; Object.keys(SC_).forEach(function (k) { c[k] = SC_[k]; }); return c;
 }
 function setSetting_(key, val) {
   var sh = ss_().getSheetByName('Settings'), rows = sh.getDataRange().getValues();
+  SC_ = null;
   for (var i = 1; i < rows.length; i++) if (String(rows[i][0]) === key) { sh.getRange(i + 1, 2).setValue(val); return; }
   sh.appendRow([key, val]);
 }
@@ -186,6 +192,10 @@ function folder_() {
   return f;
 }
 function rows_(name) {
+  if (RC_[name]) return RC_[name].slice();
+  var out = rows0_(name); RC_[name] = out; return out.slice();
+}
+function rows0_(name) {
   var sh = ss_().getSheetByName(name), v = sh.getDataRange().getValues();
   if (v.length < 2) return [];
   var h = v[0], out = [];
@@ -201,10 +211,12 @@ function rows_(name) {
   return out;
 }
 function add_(name, obj) {
+  RC_ = {};
   var sh = ss_().getSheetByName(name);
   sh.appendRow(HEAD[name].map(function (h) { return obj[h] === undefined ? '' : String(obj[h]); }));
 }
 function setCells_(name, row, obj) {
+  RC_ = {};
   var sh = ss_().getSheetByName(name), h = HEAD[name];
   Object.keys(obj).forEach(function (k) {
     var c = h.indexOf(k);
@@ -245,7 +257,7 @@ function doGet() { return json_({ ok: true, app: 'Aljamea Security Control' }); 
 function doPost(e) {
   var lock = LockService.getScriptLock();
   try {
-    lock.waitLock(20000);
+    lock.waitLock(50000);
     var q = JSON.parse(e.postData.contents);
     if (q.action === 'card') return json_(card_(q.t));
     if (q.action === 'board') return json_(board_(q.t));
@@ -575,7 +587,7 @@ function raiseIssue_(q, by, role) {
 /** Adds the To header to the Issues sheet once (issues raised before it existed have it blank). */
 function issueToCol_() {
   var sh = ss_().getSheetByName('Issues'), c = HEAD.Issues.length, r = sh.getRange(1, c);
-  if (r.getValue() !== 'To') r.setValue('To').setFontWeight('bold').setBackground('#1F3A5F').setFontColor('#ffffff');
+  if (r.getValue() !== 'To') { RC_ = {}; r.setValue('To').setFontWeight('bold').setBackground('#1F3A5F').setFontColor('#ffffff'); }
 }
 /** Who raised an issue (role) and whom it is for. Old issues: Control Room reports went to Head Office, the rest to the Control Room. */
 function raisedRoles_(logs) { var o = {}; logs.forEach(function (l) { if (l.Action === 'Raised' && !o[l.IssueID]) o[l.IssueID] = l.Role; }); return o; }
@@ -957,5 +969,6 @@ function saveManager_(q, role) {
   if (me && q.newPin) pin = newPin_(used);
   var vals = { Name: name, PIN: pin, Role: 'manager', Active: q.active === false || q.active === 'No' ? 'No' : 'Yes', Phone: phone, Gates: gates.join(' | ') };
   Object.keys(vals).forEach(function (k) { if (col[k]) sh.getRange(row, col[k]).setNumberFormat('@').setValue(vals[k]); });
+  RC_ = {};
   return { ok: true, managers: managersOut_(), pin: pin };
 }
