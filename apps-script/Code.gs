@@ -766,6 +766,9 @@ var CHECKPOINTS = [
   { id: 'R1', by: 'supervisor', post: 'Gate 1', name: 'Register photo (visitors, deliveries, outgoing material)', type: 'photo', from: '17:00', to: '20:45' },
   { id: 'R2', by: 'supervisor', post: 'Gate 4', name: 'Register photo (visitors, deliveries, outgoing material)', type: 'photo', from: '17:00', to: '20:45' },
   { id: 'R3', by: 'supervisor', post: 'Gate 8 & 9', name: 'Register photo (visitors, deliveries, outgoing material)', type: 'photo', from: '17:00', to: '20:45' },
+  { id: 'R4', by: 'supervisor', post: 'Mahad Gate', name: 'Register photo (visitors, deliveries, outgoing material)', type: 'photo', from: '17:00', to: '20:45' },
+  { id: 'R5', by: 'supervisor', post: 'Gate 6 (Rabvat)', name: 'Register photo (visitors, deliveries, outgoing material)', type: 'photo', from: '17:00', to: '20:45' },
+  { id: 'R6', by: 'supervisor', post: 'Funun-ul-Quran', name: 'Register photo (visitors, deliveries, outgoing material)', type: 'photo', from: '17:00', to: '20:45' },
   { id: 'M1', post: 'Gate 8 & 9', name: 'Incoming material vs bill', type: 'check', from: '09:00', to: '19:00', hint: 'Take the latest incoming entry. Check the goods against the bill. Does the guard\'s tally match?' },
   { id: 'M2', post: 'Gate 8 & 9', name: 'Outgoing material vs gate pass', type: 'check', from: '09:00', to: '19:00', hint: 'Take the latest outgoing entry. Check the goods against the gate pass. Does the guard\'s tally match?' }
 ];
