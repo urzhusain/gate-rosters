@@ -732,7 +732,7 @@ function viewReview(){
     var h='<div class="rvg">'+S6.map(function(x){return '<button type="button" class="rvb'+(sec===x[0]?' on':'')+'" data-s="'+x[0]+'"><span class="l">'+x[1]+'</span><span class="v">'+x[2]+'</span><span class="s'+(x[4]?' bad':'')+'">'+x[3]+'</span></button>'}).join('')+'</div><div class="card" id="rvl" style="margin-top:12px"></div>';
     $('#rv').outerHTML='<div id="rv">'+h+'</div>';
     var hm=function(t){return String(t).slice(5,16).replace(' ',' · ')};
-    var ph=function(id){return id?'<a href="'+full(id)+'" target="_blank" rel="noopener"><img alt="Photo" loading="lazy" src="'+thumb(id,900)+'"></a>':'<div class="noph">No photo</div>'};
+    var ph=function(id){return id?String(id).split(',').map(function(x){return '<a href="'+full(x)+'" target="_blank" rel="noopener"><img alt="Photo" loading="lazy" src="'+thumb(x,900)+'"></a>'}).join(''):'<div class="noph">No photo</div>'};
     var chk=function(c){return '<div class="pc">'+ph(c.photo)+'<div class="pt"><b>'+esc(c.post)+'</b> · '+esc(c.shift)+'<br><small class="muted">'+hm(c.time)+' · by '+esc(c.by)+'</small><br>'+
       '<span class="chip '+(c.presence==='Absent'?'red':c.presence==='Late'?'yel':'grn')+'">'+esc(c.presence)+'</span> '+esc(c.guard||'')+(c.type&&c.type!=='Regular'?' <small>('+esc(c.type)+')</small>':'')+
       (c.flags?String(c.flags).split(' | ').map(function(f){return '<div class="fl"'+(/^(DOUBLE|ABSENT|SAME PHOTO|NO LOCATION|LOCATION|NEW GUARD|LATE)/.test(f)?'':' style="color:var(--mute);font-weight:400"')+'>'+esc(f)+'</div>'}).join(''):'')+(c.remark?'<small class="muted">'+esc(c.remark)+'</small>':'')+'</div></div>'};
@@ -1018,13 +1018,19 @@ function openCheckpoints(done){
     var l=r.checkpoints;$('#cpb',d).outerHTML='<div id="cpb">'+'<div class="muted" style="margin-bottom:4px">Confirm each duty inside its time. Photos need the camera.</div>'+l.map(function(c){return cpRow(c,true)}).join('')+'</div>';
     [].forEach.call(d.querySelectorAll('[data-cpc]'),function(b){b.onclick=function(){var c=l.filter(function(x){return x.id===b.dataset.cpc})[0];d.remove();confirmCp(c,done)}})})}
 function confirmCp(c,done){
-  var photo=c.type==='photo',d=modal('<h2>'+esc(c.name)+'</h2><div class="muted">'+esc(c.post)+'</div>'+
-    (photo?'<div class="f"><label>'+(c.id[0]==='R'?'Photo of the register page(s) for today':'Photo or camera screenshot of the gate, closed')+(S.role==='supervisor'?' (required)':' (optional)')+'</label><input id="cpf" type="file" accept="image/*" capture="environment"></div>'
+  var photo=c.type==='photo',pages=[],d=modal('<h2>'+esc(c.name)+'</h2><div class="muted">'+esc(c.post)+'</div>'+
+    (photo?'<div class="f"><label>'+(c.id[0]==='R'?'Photos of the register pages for today. Add every page.':'Photo or camera screenshot of the gate, closed')+(S.role==='supervisor'?' (required)':' (optional)')+'</label><input id="cpf" type="file" accept="image/*" capture="environment" style="display:none"><button type="button" class="btn o s" id="cpadd">📷 Add a page</button><div id="cpl" class="muted" style="margin-top:6px">No pages yet</div></div>'
       :'<div class="f"><label>'+esc(c.hint||'Open the outgoing register, take the latest entry and check the goods physically. Does it match?')+'</label><select id="cpr"><option value="Matches">Matches</option><option value="Problem">Problem</option></select></div>')+
     '<div class="f"><label>'+(photo?'Remark (optional)':'Remark (required if Problem)')+'</label><input id="cpm"></div><div class="err" id="cpe"></div><button class="btn" id="cps">Save</button><button class="btn o" id="cpc">Cancel</button>');
+  function renderPages(){var l=$('#cpl',d);if(!l)return;l.innerHTML=pages.length?pages.map(function(f,i){return '<span class="chip grn" style="margin:2px 4px 2px 0">Page '+(i+1)+' <a href="#" data-rm="'+i+'" style="color:inherit;text-decoration:none">✕</a></span>'}).join('')+' <span class="muted">'+pages.length+(pages.length===1?' page':' pages')+' added. Tap Add a page for the next one.</span>':'No pages yet';
+    [].forEach.call(l.querySelectorAll('[data-rm]'),function(x){x.onclick=function(e){e.preventDefault();pages.splice(Number(x.dataset.rm),1);renderPages()}})}
+  if(photo){$('#cpadd',d).onclick=function(){if(pages.length>=15){$('#cpe',d).textContent='Up to 15 pages.';return}$('#cpf',d).click()};
+    $('#cpf',d).onchange=function(){var f=this.files[0];if(f){pages.push(f);$('#cpe',d).textContent=''}try{this.value=''}catch(x){}renderPages()}}
   $('#cpc',d).onclick=function(){d.remove();openCheckpoints(done)};
-  $('#cps',d).onclick=function(){var b=this;b.disabled=true;b.textContent='Saving…';
-    compress(photo?$('#cpf',d).files[0]:null,2000,0.88).then(function(img){return call('submitCheckpoint',{id:c.id,photo:img,result:photo?'Done':$('#cpr',d).value,remark:$('#cpm',d).value})}).then(function(r){
+  $('#cps',d).onclick=function(){var b=this;
+    if(photo&&S.role==='supervisor'&&!pages.length){$('#cpe',d).textContent='Add at least one photo.';return}
+    b.disabled=true;b.textContent='Saving…';
+    Promise.all(pages.map(function(f){return compress(f,2000,0.88)})).then(function(imgs){imgs=imgs.filter(Boolean);return call('submitCheckpoint',{id:c.id,photo:imgs[0]||'',photos:imgs,result:photo?'Done':$('#cpr',d).value,remark:$('#cpm',d).value})}).then(function(r){
       b.disabled=false;b.textContent='Save';if(!r.ok){$('#cpe',d).textContent=r.error;return}
       toast('Saved');d.remove();openCheckpoints(done)})}}
 /* ---------- rounds and alerts ---------- */

@@ -812,9 +812,10 @@ function cpSubmit_(q, by, role) {
   var t = today_(), now = new Date().getTime();
   if (now < ts_(t + ' ' + C.from + ':00')) return { ok: false, error: 'Not open yet. It opens at ' + C.from + '.' };
   var result = C.type === 'check' ? (q.result === 'Problem' ? 'Problem' : 'Matches') : 'Done';
-  if (C.type === 'photo' && role === 'supervisor' && !q.photo) return { ok: false, error: 'Take the photo with the camera. It is required.' };
+  var pics = (q.photos && q.photos.length ? q.photos : (q.photo ? [q.photo] : [])).slice(0, 15);
+  if (C.type === 'photo' && role === 'supervisor' && !pics.length) return { ok: false, error: 'Take the photo with the camera. It is required.' };
   if (result === 'Problem' && String(q.remark || '').trim().length < 3) return { ok: false, error: 'Write what the problem is' };
-  var photo = photo_(q.photo, 'cp_' + C.id);
+  var photo = pics.map(function (x, i) { return photo_(x, 'cp_' + C.id + '_p' + (i + 1)); }).filter(String).join(',');
   cpSheet_();
   add_('Checkpoints', { Time: now_(), Date: t, Id: C.id, Post: C.post, Result: result, Remark: String(q.remark || '').slice(0, 300), PhotoId: photo, By: by, Role: role });
   if (result === 'Problem') raiseIssue_({ post: C.post, category: 'Gate pass / material', priority: 'Normal', description: C.name + ': ' + String(q.remark).trim(), photo: q.photo }, by, role);
