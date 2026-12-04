@@ -14,7 +14,8 @@ var HEAD = {
   Settings: ['Key', 'Value'],
   Users: ['Name', 'PIN', 'Role', 'Active', 'Phone', 'Gates'],
   Alerts: ['Time', 'Type', 'Key', 'Level', 'Message', 'Audience'],
-  Checkpoints: ['Time', 'Date', 'Id', 'Post', 'Result', 'Remark', 'PhotoId', 'By', 'Role']
+  Checkpoints: ['Time', 'Date', 'Id', 'Post', 'Result', 'Remark', 'PhotoId', 'By', 'Role'],
+  Logins: ['Time', 'Name', 'Role']
 };
 var POSTS = ['Gate 1', 'Gate 2', 'Gate 4', 'Gate 6 (Rabvat)', 'Gate 8 & 9', 'MVD Gate 10', 'Mahad Gate',
   'Masakin front gate', 'Masakin back gate', 'Raj Manzil', 'Yusufi Makan', 'Ezzy Makan', 'Funun-ul-Quran',
@@ -267,6 +268,7 @@ function doPost(e) {
     var user = userOf_(q.pin, q.phone);
     if (!user) return json_({ ok: false, error: q.phone ? 'Wrong mobile number or password' : 'Wrong PIN' });
     var role = user.role, by = user.name;
+    logSeen_(user);
     /* Batch: the app sends several READ requests at once and gets all answers from one run (sheets are read only once). */
     if (q.action === 'multi') {
       var READ = { bootstrap: 1, checks: 1, issues: 1, rounds: 1, alerts: 1, checkpoints: 1, managers: 1, myGates: 1 };
@@ -304,6 +306,7 @@ function act_(q, user) {
     case 'rounds': return roundsOut_(role, q, by);
     case 'alerts': return alertsOut_(role);
     case 'checkpoints': return cpOut_(q);
+    case 'logins': return loginsOut_(role, q);
     case 'submitCheckpoint': return cpSubmit_(q, by, role);
     case 'submitCheck': return submitCheck_(q, by, role);
     case 'raiseIssue': return raiseIssue_(q, by, role);
@@ -763,6 +766,35 @@ function installAlerts() {
   return 'ok';
 }
 /** Runs every 10 minutes by itself, even when nobody has the app open. */
+/* ================= Who opened the app ================= */
+/** Records that a person opened or used the app. One row per person per 15 minutes of activity. Never breaks a request. */
+function logSeen_(user) {
+  try {
+    var cache = CacheService.getScriptCache(), key = 'seen:' + user.name + ':' + user.role;
+    if (cache.get(key)) return;
+    cache.put(key, '1', 900);
+    var ss = ss_(), sh = ss.getSheetByName('Logins');
+    if (!sh) {
+      sh = ss.insertSheet('Logins'); var cols = HEAD.Logins.length;
+      sh.getRange(1, 1, sh.getMaxRows(), cols).setNumberFormat('@');
+      sh.getRange(1, 1, 1, cols).setValues([HEAD.Logins]).setFontWeight('bold').setBackground('#1F3A5F').setFontColor('#ffffff');
+      sh.setFrozenRows(1);
+    }
+    add_('Logins', { Time: now_(), Name: user.name, Role: user.role });
+  } catch (e) {}
+}
+function loginsOut_(role, q) {
+  if (role !== 'head') return { ok: false, error: 'Only Head Office' };
+  var sh = ss_().getSheetByName('Logins'), rows = sh ? rows_('Logins') : [], last = {};
+  rows.forEach(function (r) { last[r.Name + '|' + r.Role] = r.Time; });
+  var users = rows_('Users').filter(function (u) { return String(u.Active).toLowerCase() !== 'no' && String(u.Active).toLowerCase() !== 'false'; }).map(function (u) {
+    return { name: u.Name, role: u.Role, last: last[u.Name + '|' + u.Role] || '' };
+  });
+  var days = Math.min(Math.max(Number(q && q.days) || 3, 1), 30), cutoff = dateAdd_(today_(), -days + 1);
+  var recent = rows.filter(function (r) { return r.Time.slice(0, 10) >= cutoff; }).map(function (r) { return { time: r.Time, name: r.Name, role: r.Role }; }).reverse().slice(0, 300);
+  return { ok: true, users: users, recent: recent, tracking: !!sh };
+}
+
 /* ================= Checkpoints (timed duties at a gate) ================= */
 /** A checkpoint is a duty that must be confirmed once a day inside a time window. type 'photo' = photo of the register or gate; type 'check' = spot check, Matches or Problem. */
 var CHECKPOINTS = [

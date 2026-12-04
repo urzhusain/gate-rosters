@@ -981,6 +981,7 @@ function viewHeadDash(){
       '<div class="card"><div class="ct">Unsolved for more than 24 hours</div>'+(od.length?od.sort(function(a,b){return parseT(b.created)-parseT(a.created)}).slice(0,6).map(issueLine).join(''):'<div class="flag ok">Nothing overdue.</div>')+'<button class="btn o s" data-tab-go="issues">All issues</button></div>'+
       '<div class="card"><div class="ct">Latest camera reports</div>'+(cam.length?cam.slice(0,5).map(issueLine).join(''):'<div class="muted">None in this period.</div>')+'</div>'+'</div>'+
       '<div class="dg tp'+(S.dtab==='gd'?' on':'')+'" data-tp="gd">'+
+      '<div class="card w2"><div class="ct">App logins</div><div class="cs">Who opened the app, and when</div><div><button class="btn o s" id="lgv">See who logged in</button></div></div>'+
       '<div class="card"><div class="ct">Attendance at checks</div><div class="cs">All guards seen in rounds</div>'+segBar([{l:'Present',v:pres,c:'var(--ok)'},{l:'Late',v:late,c:'var(--c4)'},{l:'Absent',v:abs,c:'var(--bad)'}])+'<div class="cs" style="margin-top:6px">Guard type</div>'+segBar([{l:'Regular',v:ty.Regular||0,c:'var(--c1)'},{l:'Temporary',v:ty.Temporary||0,c:'var(--c2)'},{l:'Permanent',v:ty.Permanent||0,c:'var(--c3)'},{l:'Rotation',v:ty.Rotation||0,c:'var(--c4)'}])+'</div>'+
       '<div class="card"><div class="ct">Absences by gate</div><div class="cs">Guards found absent in rounds</div>'+hbars(absI,'var(--bad)')+'<div class="ct" style="margin-top:6px">Sent to agency</div><div class="cs">Issues forwarded by the Control Room</div>'+hbars([{l:'Sainik Security',v:agency.Sainik},{l:'Avenger Security',v:agency.Avenger}],'var(--c1)',Math.max(1,agency.Sainik,agency.Avenger))+'</div>'+
       rosterCard().replace('<div class="card"','<div class="card w2"')+'</div>'+
@@ -998,6 +999,7 @@ function viewHeadDash(){
     if($('#tbr',root))$('#tbr',root).onclick=function(){viewHeadDash()};
     [].forEach.call(root.querySelectorAll('[data-na]'),function(a){a.onclick=function(e){e.preventDefault();var k=a.dataset.na;if(k==='abs'){var b=root.querySelector('[data-tb="abs"]');if(b)b.click();return}S.filter=k;S.icat=null;S.idays=7;S.tab='issues';main()}});
     [].forEach.call(root.querySelectorAll('[data-tb]'),function(b){b.onclick=function(){var k=b.dataset.tb;listModal({abs:'Absent today',late:'Late today',dbl:'Double duty today',new:'New faces today'}[k],S.tbList[k]||[],function(c){return '<b>'+esc(c.guard||'No name')+'</b> · '+esc(c.post)+' · '+esc(c.shift)+'<br><small class="muted">'+esc(String(c.time).slice(11,16))+' · found by '+(c.role==='control'?'Control Room':'Supervisor')+(c.flags?' · '+esc(c.flags):'')+(c.remark?' · '+esc(c.remark):'')+'</small>'},'None today.')}});
+    var lgv=root.querySelector('#lgv');if(lgv)lgv.onclick=openLogins;
     [].forEach.call(root.querySelectorAll('[data-dt]'),function(b){b.onclick=function(){S.dtab=b.dataset.dt;[].forEach.call(root.querySelectorAll('[data-dt]'),function(x){x.classList.toggle('on',x===b)});[].forEach.call(root.querySelectorAll('[data-tp]'),function(p){p.classList.toggle('on',p.dataset.tp===S.dtab)})}});
     [].forEach.call(root.querySelectorAll('[data-ac]'),function(b){b.onclick=function(){var k=b.dataset.ac,L=S.attList[k],fmtc=function(c){return '<b>'+esc(c.guard||'No name')+'</b> · '+esc(c.post)+' · '+esc(c.shift)+'<br><small class="muted">'+esc(c.date.slice(5))+' '+esc(String(c.time).slice(-8,-3))+(c.flags?' · '+esc(c.flags):'')+'</small>'};
       if(k==='nd'||k==='nn')listModal2('Gates not checked ('+(k==='nd'?'day':'night')+' shift)',L.length?'<div class="row">'+L.map(function(p){return '<span class="chip yel">'+esc(p)+'</span>'}).join(' ')+'</div>':'<div class="flag ok">All gates checked.</div>');
@@ -1005,6 +1007,14 @@ function viewHeadDash(){
     [].forEach.call(root.querySelectorAll('[data-rg]'),function(b){b.onclick=function(){guardRecord(b.dataset.rg)}});
     [].forEach.call(root.querySelectorAll('.post[data-i]'),function(b){b.onclick=function(){openIssue(b.dataset.i)}});
   })}
+function openLogins(){
+  var d=modal('<h2>Who opened the app</h2><div id="lgb" class="muted">Loading…</div><button class="btn o" id="lgx">Close</button>');$('#lgx',d).onclick=function(){d.remove()};
+  call('logins',{days:3}).then(function(r){
+    if(!r.ok){$('#lgb',d).innerHTML='<span class="err">'+esc(r.error)+'</span>';return}
+    var RN={head:'Head Office',control:'Control Room',supervisor:'Supervisor'},fm=function(t){return t?esc(t.slice(8,10)+'/'+t.slice(5,7)+' '+t.slice(11,16)):'never since tracking began'};
+    $('#lgb',d).outerHTML='<div id="lgb"><div class="muted" style="margin-bottom:6px">Counted when someone uses the app, at most one line per person per 15 minutes. Tracking started when this was switched on, so older logins are not shown.</div>'+
+      '<div class="ct" style="font-size:15px">Last seen</div>'+r.users.map(function(u){return '<div class="row" style="justify-content:space-between;border-top:1px solid var(--line);padding:6px 0"><span><b>'+esc(u.name)+'</b><br><small class="muted">'+esc(RN[u.role]||u.role)+'</small></span><span class="chip '+(u.last?'grn':'yel')+'">'+fm(u.last)+'</span></div>'}).join('')+
+      '<div class="ct" style="font-size:15px;margin-top:10px">Last 3 days</div>'+(r.recent.length?r.recent.map(function(x){return '<div class="row" style="justify-content:space-between;border-top:1px solid var(--line);padding:5px 0"><span>'+esc(x.name)+' <small class="muted">'+esc(RN[x.role]||x.role)+'</small></span><span>'+fm(x.time)+'</span></div>'}).join(''):'<div class="muted">Nothing recorded yet.</div>')+'</div>'})}
 /* ---------- checkpoints (timed duties) ---------- */
 function cpChip(c){var m={done:['grn','Done'],late:['grn','Done (late)'],problem:['red','Problem'],open:['yel','Open now'],missed:['red','Missed'],upcoming:['','Later']}[c.status]||['',c.status];return '<span class="chip '+m[0]+'">'+m[1]+'</span>'}
 function cpRow(c,btn){var hm=function(t){return String(t).slice(11,16)};
