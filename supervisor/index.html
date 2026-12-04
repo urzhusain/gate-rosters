@@ -137,6 +137,8 @@ function parseT(s){return new Date(String(s).replace(' ','T')+'+05:30')}
 function ageH(s){return (Date.now()-parseT(s).getTime())/36e5}
 function ageTxt(s){var h=ageH(s);if(h<1)return Math.max(1,Math.round(h*60))+' min';if(h<48)return Math.round(h)+' h';return Math.round(h/24)+' days'}
 function ymd(offset){var d=new Date(Date.now()+5.5*36e5+offset*864e5);return d.toISOString().slice(0,10)}
+/* Night supervisor rounds N2 and N3 fall after midnight but belong to the night that began the evening before, so until 8 PM the night in view is yesterday's. */
+function nightDay(){return nowMin()>=1200?ymd(0):ymd(-1)}
 function nowMin(){var t=new Date(Date.now()+5.5*36e5);return t.getUTCHours()*60+t.getUTCMinutes()}
 function outsideShiftC(sh,x){if(sh==='Day')return x>=1260||x<420;if(sh==='Night')return x>=540&&x<1140;return false}
 function hhmm(x){return ('0'+Math.floor(x/60)).slice(-2)+':'+('0'+x%60).slice(-2)}
@@ -879,7 +881,7 @@ function todayBrief(TC,RL,CP,all,AL){
   var who=function(k,fallback){var p=P[k];return '<div style="display:flex;align-items:center;gap:10px;margin-bottom:4px">'+(p&&p.photo?'<img src="'+esc(p.photo)+'" alt="" style="width:44px;height:44px;border-radius:50%;object-fit:cover;border:2px solid var(--gold)">':'')+'<div><div class="ct">'+fallback+'</div><small class="muted">'+esc(p?p.name:'')+'</small></div></div>'};
   var cpT=CP.filter(function(c){return c.date===t});
   /* supervisor */
-  var sR=RL.filter(function(r){return r.date===t&&r.role==='supervisor'&&!r.nsup}).sort(function(a,b){return b.from.localeCompare(a.from)}),nR=RL.filter(function(r){return r.date===t&&r.nsup}).sort(function(a,b){return b.from.localeCompare(a.from)});
+  var sR=RL.filter(function(r){return r.date===t&&r.role==='supervisor'&&!r.nsup}).sort(function(a,b){return b.from.localeCompare(a.from)}),nR=RL.filter(function(r){return r.date===nightDay()&&r.nsup}).sort(function(a,b){return b.from.localeCompare(a.from)});
   var nC=tc.filter(isN);
   var sC=tc.filter(isS),regs=cpT.filter(function(c){return c.id[0]==='R'});
   var regDone=regs.filter(function(c){return c.status==='done'||c.status==='late'}).length,regMiss=regs.filter(function(c){return c.status==='missed'}).length;
@@ -915,7 +917,7 @@ function todayBrief(TC,RL,CP,all,AL){
   if(!R.progs.length&&!R.notes.length&&!nl.length)sp+='<div class="muted">Nothing special today. Normal schedule.</div>';
   /* needs attention */
   var need=[];
-  RL.filter(function(r){return r.date===t&&r.status==='missed'}).forEach(function(r){need.push((r.role==='control'?'Control Room':r.nsup?'Night Supervisor':'Supervisor')+' missed the '+r.name.replace(/ \(.*\)/,'').toLowerCase()+' ('+r.done+' of '+r.total+' gates)')});
+  RL.filter(function(r){return r.date===(r.nsup?nightDay():t)&&r.status==='missed'}).forEach(function(r){need.push((r.role==='control'?'Control Room':r.nsup?'Night Supervisor':'Supervisor')+' missed the '+r.name.replace(/ \(.*\)/,'').toLowerCase()+' ('+r.done+' of '+r.total+' gates)')});
   cpT.filter(function(c){return c.status==='missed'||c.status==='problem'}).forEach(function(c){need.push(c.name+' at '+c.post+': '+(c.status==='missed'?'missed':'problem found'))});
   if(ab.length)need.push({t:ab.length+' guard'+(ab.length>1?'s':'')+' absent today',k:'abs'});
   var od=all.filter(isOverdue);if(od.length)need.push({t:od.length+' issue'+(od.length>1?'s':'')+' unsolved for more than '+S.overdue+' hours',k:'overdue'});
@@ -950,7 +952,7 @@ function viewHeadDash(){
     var slots=S.posts.length*2*days.length,done=Object.keys(map).length,agency={Sainik:0,Avenger:0};
     var RL=rs[2].ok?rs[2].rounds:[],ended=RL.filter(function(r){return r.status==='done'||r.status==='missed'}),rDone=ended.filter(function(r){return r.status==='done'}).length,rMiss=ended.length-rDone;
     var AL=rs[3].ok?rs[3].alerts:[];S.alerts=AL;
-    var td=ymd(0),todayRounds=RL.filter(function(r){return r.date===td}),todayDone=todayRounds.filter(function(r){return r.status==='done'}).length,todayMiss=todayRounds.filter(function(r){return r.status==='missed'}).length,nextR=todayRounds.filter(function(r){return r.status==='open'||r.status==='upcoming'})[0];
+    var td=ymd(0),todayRounds=RL.filter(function(r){return r.date===(r.nsup?nightDay():td)}),todayDone=todayRounds.filter(function(r){return r.status==='done'}).length,todayMiss=todayRounds.filter(function(r){return r.status==='missed'}).length,nextR=todayRounds.filter(function(r){return r.status==='open'||r.status==='upcoming'})[0];
     var roundSub=todayMiss?todayMiss+' missed today':(nextR?(nextR.status==='open'?'open now: ':'next: ')+nextR.name.replace(/ \(.*\)/,'')+' '+nextR.from:'all rounds done');
     var TC=rs[4]&&rs[4].ok?rs[4].checks:[];
     all.forEach(function(i){var f=(i.log||[]).some(function(l){return /Forwarded to Sainik/.test(l.remark||'')}),g=(i.log||[]).some(function(l){return /Forwarded to Avenger/.test(l.remark||'')});if(inP(i.created.slice(0,10))){if(f)agency.Sainik++;if(g)agency.Avenger++}});
