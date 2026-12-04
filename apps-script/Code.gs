@@ -692,8 +692,9 @@ var ROUNDS = [
   { id: 'S3', role: 'supervisor', name: 'Night watchmen round (evening)', from: '19:30', to: '21:00', night: true, before: '2026-12-05 00:00:00' },
   { id: 'C4', role: 'control', name: 'Control Room round (once a day, any time)', from: '00:00', to: '23:59' },
   /* Night supervisor (from 2 Dec 2026). He signs in as a normal supervisor; his user row has Gates = Night. N2 and N3 fall after midnight but belong to the night that began on the date shown (next: true).
-   * From the night of 5 Dec 2026 his rounds start right after the 8 PM handover and run evenly: 8:30 PM, 12 AM, 3:30 AM. */
-  { id: 'N1', role: 'supervisor', who: 'night', name: 'Night round 1', from: '20:30', to: '22:00', night: true, after: '2026-12-05 12:00:00' },
+   * From the night of 5 Dec 2026 his rounds start right after the 8 PM handover and run evenly: 8:30 PM, 12 AM, 3:30 AM.
+   * Settling-in cover: for nights up to coverUntil, N1 opens at coverFrom and also counts the DAY supervisor's checks (he stays till 9 PM). The round is marked as covered. N2 and N3 stay strict. */
+  { id: 'N1', role: 'supervisor', who: 'night', name: 'Night round 1', from: '20:30', to: '22:00', night: true, after: '2026-12-05 12:00:00', coverFrom: '20:00', coverUntil: '2026-12-12' },
   { id: 'N2', role: 'supervisor', who: 'night', name: 'Night round 2 (after midnight)', from: '00:00', to: '01:30', night: true, next: true, after: '2026-12-05 12:00:00' },
   { id: 'N3', role: 'supervisor', who: 'night', name: 'Night round 3 (early morning)', from: '03:30', to: '05:00', night: true, next: true, after: '2026-12-02 21:00:00' },
   /* Old night timetable (2 to 4 Dec nights), kept for history. */
@@ -718,19 +719,20 @@ function roundList_(dates, checks, rm) {
   dates.forEach(function (d) {
     ROUNDS.forEach(function (R) {
       var dd = R.next ? dateAdd_(d, 1) : d;
-      var st = ts_(dd + ' ' + R.from + ':00'), en = ts_(dd + ' ' + R.to + ':00'), lim = en + (R.grace || 0) * 60000, posts = {}, late = false;
+      var covered = !!R.coverUntil && d <= R.coverUntil, st = ts_(dd + ' ' + (covered ? R.coverFrom : R.from) + ':00'), en = ts_(dd + ' ' + R.to + ':00'), lim = en + (R.grace || 0) * 60000, posts = {}, cov_ = {}, late = false;
       if (en < firstT) return;
       if (R.after && en < ts_(R.after)) return;
       if (R.before && en >= ts_(R.before)) return;
       checks.forEach(function (c) {
         if ((c.Role || roleOfName_(c.By, rm)) !== R.role) return;
-        if (R.role === 'supervisor' && (R.who === 'night') !== !!nightNames[String(c.By).trim().toLowerCase()]) return;
-        var t = ts_(c.Time); if (t >= st && t <= lim) { posts[c.Post] = 1; if (t > en) late = true; }
+        var isNightMan = !!nightNames[String(c.By).trim().toLowerCase()];
+        if (R.role === 'supervisor' && (R.who === 'night') !== isNightMan && !(covered && R.who === 'night')) return;
+        var t = ts_(c.Time); if (t >= st && t <= lim) { if (!isNightMan && R.who === 'night') { if (!posts[c.Post]) cov_[c.Post] = 1; } else { delete cov_[c.Post]; } posts[c.Post] = 1; if (t > en) late = true; }
       });
       var rq = R.night ? req.filter(function (p) { return NIGHT_OFF.indexOf(p) < 0; }) : req;
       var got = rq.filter(function (p) { return posts[p]; }), status = now < st ? 'upcoming' : now <= en ? 'open' : (got.length >= Math.ceil(rq.length * minCover) ? 'done' : (now <= lim ? 'open' : 'missed'));
-      out.push({ id: R.id, role: R.role, name: R.name, date: d, from: R.from, to: R.to, status: status, late: late && status === 'done', done: got.length, total: rq.length,
-        missing: rq.filter(function (p) { return !posts[p]; }), start: st, end: en, nsup: R.who === 'night' });
+      out.push({ id: R.id, role: R.role, name: R.name, date: d, from: covered ? R.coverFrom : R.from, to: R.to, status: status, late: late && status === 'done', done: got.length, total: rq.length,
+        missing: rq.filter(function (p) { return !posts[p]; }), start: st, end: en, nsup: R.who === 'night', cover: Object.keys(cov_).length });
     });
   });
   out.sort(function (a, b) { return b.start - a.start; });
