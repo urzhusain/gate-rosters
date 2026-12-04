@@ -690,7 +690,7 @@ var ROUNDS = [
   /* Old day timetable, kept only so the history before 5 Dec still shows (S3 was called S4 and ran 7:30 to 9 PM). */
   { id: 'S2', role: 'supervisor', name: 'Day round (any time)', from: '11:30', to: '19:00', before: '2026-12-05 00:00:00' },
   { id: 'S3', role: 'supervisor', name: 'Night watchmen round (evening)', from: '19:30', to: '21:00', night: true, before: '2026-12-05 00:00:00' },
-  { id: 'C4', role: 'control', name: 'Control Room round (once a day, any time)', from: '00:00', to: '23:59' },
+  { id: 'C1', role: 'control', name: 'Control Room round (once a day, any time)', from: '00:00', to: '23:59' },
   /* Night supervisor (from 2 Dec 2026). He signs in as a normal supervisor; his user row has Gates = Night. N2 and N3 fall after midnight but belong to the night that began on the date shown (next: true).
    * From the night of 5 Dec 2026 his rounds start right after the 8 PM handover and run evenly: 8:30 PM, 12 AM, 3:30 AM.
    * Settling-in cover: for nights up to coverUntil, N1 opens at coverFrom and also counts the DAY supervisor's checks (he stays till 9 PM). The round is marked as covered. N2 and N3 stay strict. */
@@ -893,7 +893,7 @@ function digestText_() {
   L.push('- Gates not checked, day shift: ' + (noDay.length ? noDay.join(', ') : 'none'));
   L.push('- Gates not checked, night shift: ' + (noNight.length ? noNight.join(', ') : 'none'));
   L.push('');
-  var rl = roundList_([y, t], all.filter(function (c) { return c.Date >= dateAdd_(y, -1); }), rm).filter(function (r) { return r.date === y || r.id === 'C4'; }).reverse();
+  var rl = roundList_([y, t], all.filter(function (c) { return c.Date >= dateAdd_(y, -1); }), rm).filter(function (r) { return r.date === y || r.id === 'C1'; }).reverse();
   var cpm = cpList_([y], cpRows_().filter(function (c) { return c.Date === y; })).filter(function (c) { return c.status === 'missed' || c.status === 'problem'; });
   L.push('CHECKPOINTS');
   L.push('- ' + (cpm.length ? cpm.map(function (c) { return c.name + ' at ' + c.post + ': ' + (c.status === 'missed' ? 'MISSED' : 'PROBLEM'); }).join('; ') : 'All confirmed yesterday'));
@@ -949,7 +949,7 @@ function alertTick_() {
   var list = roundList_([today, dateAdd_(today, -1)], rows_('Checks').filter(function (c) { return c.Date >= from; }), rm);
   list.forEach(function (r) {
     if (r.status !== 'missed' || nowT - r.end > 6 * 3600000) return;
-    addAlert_('round', 'round:' + r.id + ':' + r.date, 'high', 'Missed round: ' + r.name + ' (' + (r.role === 'control' ? 'Control Room' : r.nsup ? 'Night Supervisor' : 'Supervisor') + '), ' + r.date + ' ' + r.from + ' to ' + r.to + '. Only ' + r.done + ' of ' + r.total + ' gates checked. Not checked: ' + r.missing.slice(0, 6).join(', ') + (r.missing.length > 6 ? '…' : ''), 'control,head');
+    addAlert_('round', 'round:' + (r.id === 'C1' ? 'C4' : r.id) + ':' + r.date, 'high', 'Missed round: ' + r.name + ' (' + (r.role === 'control' ? 'Control Room' : r.nsup ? 'Night Supervisor' : 'Supervisor') + '), ' + r.date + ' ' + r.from + ' to ' + r.to + '. Only ' + r.done + ' of ' + r.total + ' gates checked. Not checked: ' + r.missing.slice(0, 6).join(', ') + (r.missing.length > 6 ? '…' : ''), 'control,head');
   });
   try {
     cpList_([today, dateAdd_(today, -1)], cpRows_().filter(function (c) { return c.Date >= from; })).forEach(function (c) {
