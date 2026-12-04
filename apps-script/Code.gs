@@ -683,14 +683,22 @@ function listChecks_(from, to) {
 /* ================= Rounds and alerts ================= */
 /** Round windows (IST). A round is complete when at least min_cover of the gates were checked by that role inside the window. */
 var ROUNDS = [
+  /* Day supervisor: three rounds spread evenly through the day shift, all finished before the 8 PM handover (from 5 Dec 2026). */
   { id: 'S1', role: 'supervisor', name: 'Morning round', from: '09:00', to: '11:30' },
-  { id: 'S2', role: 'supervisor', name: 'Day round (any time)', from: '11:30', to: '19:00' },
-  { id: 'S4', role: 'supervisor', name: 'Night watchmen round (evening)', from: '19:30', to: '21:00', night: true },
+  { id: 'S2', role: 'supervisor', name: 'Afternoon round', from: '13:00', to: '15:30', after: '2026-12-05 00:00:00' },
+  { id: 'S3', role: 'supervisor', name: 'Evening round (before handover)', from: '17:00', to: '19:30', after: '2026-12-05 00:00:00' },
+  /* Old day timetable, kept only so the history before 5 Dec still shows (S3 was called S4 and ran 7:30 to 9 PM). */
+  { id: 'S2', role: 'supervisor', name: 'Day round (any time)', from: '11:30', to: '19:00', before: '2026-12-05 00:00:00' },
+  { id: 'S3', role: 'supervisor', name: 'Night watchmen round (evening)', from: '19:30', to: '21:00', night: true, before: '2026-12-05 00:00:00' },
   { id: 'C4', role: 'control', name: 'Control Room round (once a day, any time)', from: '00:00', to: '23:59' },
-  /* Night supervisor (from 2 Dec 2026). He signs in as a normal supervisor; his user row has Gates = Night. N2 and N3 fall after midnight but belong to the night that began on the date shown (next: true). */
-  { id: 'N1', role: 'supervisor', who: 'night', name: 'Night round 1', from: '22:00', to: '23:30', night: true, after: '2026-12-02 21:00:00' },
-  { id: 'N2', role: 'supervisor', who: 'night', name: 'Night round 2 (after midnight)', from: '00:30', to: '02:00', night: true, next: true, after: '2026-12-02 21:00:00' },
-  { id: 'N3', role: 'supervisor', who: 'night', name: 'Night round 3 (early morning)', from: '03:30', to: '05:00', night: true, next: true, after: '2026-12-02 21:00:00' }
+  /* Night supervisor (from 2 Dec 2026). He signs in as a normal supervisor; his user row has Gates = Night. N2 and N3 fall after midnight but belong to the night that began on the date shown (next: true).
+   * From the night of 5 Dec 2026 his rounds start right after the 8 PM handover and run evenly: 8:30 PM, 12 AM, 3:30 AM. */
+  { id: 'N1', role: 'supervisor', who: 'night', name: 'Night round 1', from: '20:30', to: '22:00', night: true, after: '2026-12-05 12:00:00' },
+  { id: 'N2', role: 'supervisor', who: 'night', name: 'Night round 2 (after midnight)', from: '00:00', to: '01:30', night: true, next: true, after: '2026-12-05 12:00:00' },
+  { id: 'N3', role: 'supervisor', who: 'night', name: 'Night round 3 (early morning)', from: '03:30', to: '05:00', night: true, next: true, after: '2026-12-02 21:00:00' },
+  /* Old night timetable (2 to 4 Dec nights), kept for history. */
+  { id: 'N1', role: 'supervisor', who: 'night', name: 'Night round 1', from: '22:00', to: '23:30', night: true, after: '2026-12-02 21:00:00', before: '2026-12-05 12:00:00' },
+  { id: 'N2', role: 'supervisor', who: 'night', name: 'Night round 2 (after midnight)', from: '00:30', to: '02:00', night: true, next: true, after: '2026-12-02 21:00:00', before: '2026-12-05 12:00:00' }
 ];
 /** The night supervisor is a Users row with Role = supervisor and Gates = Night. */
 function isNightSup_(name) {
@@ -713,6 +721,7 @@ function roundList_(dates, checks, rm) {
       var st = ts_(dd + ' ' + R.from + ':00'), en = ts_(dd + ' ' + R.to + ':00'), lim = en + (R.grace || 0) * 60000, posts = {}, late = false;
       if (en < firstT) return;
       if (R.after && en < ts_(R.after)) return;
+      if (R.before && en >= ts_(R.before)) return;
       checks.forEach(function (c) {
         if ((c.Role || roleOfName_(c.By, rm)) !== R.role) return;
         if (R.role === 'supervisor' && (R.who === 'night') !== !!nightNames[String(c.By).trim().toLowerCase()]) return;
