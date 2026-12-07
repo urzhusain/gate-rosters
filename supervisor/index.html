@@ -227,7 +227,7 @@ function openOnDuty(){
       var g=gInfo(c.guardId),m=+String(c.time).slice(11,13)*60+(+String(c.time).slice(14,16));if(!g||!g.shift||g.shift===sh)return true;
       return !((sh==='Night'&&m>=1200&&m<1260)||(sh==='Day'&&m>=480&&m<540))});
     var BL=(S.boardLinks&&S.boardLinks.length)?S.boardLinks:(S.boardToken?[{zone:'',name:'All gates',token:S.boardToken}]:[]),burl=function(t){return 'https://urzhusain.github.io/gate-rosters/supervisor/board.html?t='+t};
-    var html=(BL.length?'<div class="card" style="padding:10px;gap:6px"><b>Share links</b><div class="muted" style="font-size:13px">Works like a building manager login for that zone: watchmen on duty (call only), today\'s instructions, complaints to the Control Room or Head Office, and their own complaints list. Anyone with a link can see those details, so share it only with admins.</div>'+BL.map(function(b){return '<div style="border-top:1px solid var(--line);padding-top:6px"><b>'+esc(b.name)+'</b><div class="row"><button class="btn s" data-bls="'+esc(b.token)+'" data-bln="'+esc(b.name)+'">Share</button><a class="btn o s" href="'+burl(b.token)+'" target="_blank" rel="noopener" style="text-decoration:none;text-align:center">Open</a>'+(S.role==='head'?'<button class="btn o s" data-blr="'+esc(b.zone)+'">Reset</button>':'')+'</div></div>'}).join('')+'</div>':'')+staff('supervisor','Supervisor','')+staff('control','Control Room',cw)+
+    var html=(BL.length?'<div class="card" style="padding:10px;gap:6px"><b>Share links</b><div class="muted" style="font-size:13px">Works like a building manager login for that zone: watchmen on duty (call only), today\'s instructions, complaints to the Control Room or Head Office, and their own complaints list. Anyone with a link can see those details, so share it only with admins.</div>'+BL.map(function(b){return '<div style="border-top:1px solid var(--line);padding-top:6px"><b>'+esc(b.name)+'</b><div class="row"><button class="btn s" data-bls="'+esc(b.token)+'" data-bln="'+esc(b.name)+'">Share</button><a class="btn o s" href="'+burl(b.token)+'" target="_blank" rel="noopener" style="text-decoration:none;text-align:center">Open</a>'+(S.role==='head'?'<button class="btn o s" data-blr="'+esc(b.zone)+'">Reset</button>':'')+'</div></div>'}).join('')+'</div>':'')+staff('control','Control Room',cw)+staff('supervisor','Supervisor','')+
       '<div class="muted" style="font-size:13px">Green = seen on post this shift. Grey = gate not checked yet this shift, so this is who is usually there. Tap Share to send a watchman\'s card (name, photo, phone) as a link.</div>';
     var lastAt={};inShift.forEach(function(c){if(c.guardId&&!lastAt[c.guardId])lastAt[c.guardId]=c.post});
     var NO=S.nightOff||['Gate 2','Sarela Makan'];
@@ -276,7 +276,7 @@ function roleName(){return {supervisor:'Supervisor',control:'Control Room',head:
 function main(){
   if(S.tab!=='issues')S.icat=null;
   var tabs=tabsFor();
-  $('#app').innerHTML='<div class="top"><div class="brand"><img src="../assets/logo-white.png" alt="Siyanat Al Mumtalakat"><div><b>Security Control</b><small>'+(S.name===roleName()?esc(S.name):esc(S.name)+' · '+roleName())+'</small></div></div><span style="display:flex;gap:6px">'+(S.realRole?'<select id="vas" aria-label="View as" style="font:inherit;font-weight:700;border-radius:8px;padding:4px 6px"><option value="head">Head Office</option><option value="supervisor">View as Supervisor</option><option value="nightsup">View as Night Supervisor</option><option value="control">View as Control Room</option>'+(S.mgrList||[]).filter(function(x){return x.active}).map(function(x,i){return '<option value="mgr:'+esc(x.name)+'">View as Manager: '+esc(x.name)+'</option>'}).join('')+'</select>':'')+(S.role==='manager'?'':'<button id="odb">On duty</button>')+'<button id="lo">Sign out</button></span></div>'+
+  $('#app').innerHTML='<div class="top"><div class="brand"><img src="../assets/logo-white.png" alt="Siyanat Al Mumtalakat"><div><b>Security Control</b><small>'+(S.name===roleName()?esc(S.name):esc(S.name)+' · '+roleName())+'</small></div></div><span style="display:flex;gap:6px">'+(S.realRole?'<select id="vas" aria-label="View as" style="font:inherit;font-weight:700;border-radius:8px;padding:4px 6px"><option value="head">Head Office</option><option value="control">View as Control Room</option><option value="supervisor">View as Supervisor</option><option value="nightsup">View as Night Supervisor</option>'+(S.mgrList||[]).filter(function(x){return x.active}).map(function(x,i){return '<option value="mgr:'+esc(x.name)+'">View as Manager: '+esc(x.name)+'</option>'}).join('')+'</select>':'')+(S.role==='manager'?'':'<button id="odb">On duty</button>')+'<button id="lo">Sign out</button></span></div>'+
    (S.realRole&&S.role!==S.realRole?'<div style="background:#B45309;color:#fff;padding:7px 12px;font-weight:700;font-size:14px;text-align:center">Viewing as '+roleName()+' · view only, nothing can be changed or sent</div>':'')+'<main id="mn"></main>'+
    '<nav class="nav">'+tabs.map(function(t){return '<button data-tab="'+t[0]+'" aria-current="'+(S.tab===t[0])+'"><i>'+t[1]+'</i>'+t[2]+'</button>'}).join('')+'</nav>';
   $('#lo').onclick=logout;if($('#odb'))$('#odb').onclick=openOnDuty;
@@ -731,6 +731,7 @@ function viewReview(){
       ['crrnd','Control Room round checks',E.length,E.filter(function(c){return c.photo}).length+' with photo',0],
       ['reg','Register photos',F.filter(function(c){return c.photo}).length+' of '+F.length,missF?missF+' missed':'none missed',missF]
     ];
+    S6.splice(3,0,S6.splice(4,1)[0]);
     var h='<div class="rvg">'+S6.map(function(x){return '<button type="button" class="rvb'+(sec===x[0]?' on':'')+'" data-s="'+x[0]+'"><span class="l">'+x[1]+'</span><span class="v">'+x[2]+'</span><span class="s'+(x[4]?' bad':'')+'">'+x[3]+'</span></button>'}).join('')+'</div><div class="card" id="rvl" style="margin-top:12px"></div>';
     $('#rv').outerHTML='<div id="rv">'+h+'</div>';
     var hm=function(t){return String(t).slice(5,16).replace(' ',' · ')};
@@ -806,28 +807,28 @@ function heatmap(days,posts,map){
   return '<div class="scr"><svg viewBox="0 0 '+W+' '+H+'" style="width:100%;min-width:'+Math.min(W,560)+'px" role="img" aria-label="Rounds completed by gate and day">'+s+'</svg></div>'+
    '<div class="lg"><span><i style="background:var(--c1)"></i>Checked</span><span><i style="background:var(--c4)"></i>Late guard</span><span><i style="background:var(--bad)"></i>Absent found</span><span><i style="background:var(--line)"></i>Not checked</span><span class="muted">Top row Day, bottom row Night</span></div>'}
 function roundMatrix(list,days){
-  var ids=['S1','S2','S3','N1','N2','N3','C1'],by={};list.forEach(function(r){by[r.date+'|'+r.id]=r});
-  var cell=function(r){if(!r)return '<td></td>';var c=r.status==='done'?'var(--ok)':r.status==='missed'?'var(--bad)':r.status==='open'?'var(--c4)':'var(--line)',tx=r.status==='done'?(r.cover?'✓*':'✓'):r.status==='missed'?'✗':r.status==='open'?'…':'·';
+  var ids=['C1','S1','S2','S3','N1','N2','N3'],by={};list.forEach(function(r){by[r.date+'|'+r.id]=r});
+  var cell=function(r){if(!r)return '<td></td>';var c=r.status==='done'?'var(--ok)':r.status==='missed'?'var(--bad)':r.status==='partial'?'var(--warn)':r.status==='open'?'var(--c4)':'var(--line)',tx=r.status==='done'?(r.cover?'✓*':'✓'):r.status==='missed'?'✗':r.status==='partial'?'½':r.status==='open'?'…':'·';
     return '<td style="text-align:center"><span title="'+esc(r.name+' · '+r.date+' · '+r.done+' of '+r.total+' gates ('+r.status+')'+(r.cover?' · '+r.cover+' gate'+(r.cover>1?'s':'')+' covered by the day supervisor':''))+'" style="display:inline-block;min-width:26px;padding:2px 0;border-radius:6px;background:'+c+';color:'+(r.status==='upcoming'?'var(--mute)':'#fff')+';font-weight:800">'+tx+'</span></td>'};
   var rows=days.slice().reverse().filter(function(d){return ids.some(function(i){return by[d+'|'+i]})}).slice(0,14).map(function(d){return '<tr><td>'+dShort(d)+'</td>'+ids.map(function(i){return cell(by[d+'|'+i])}).join('')+'</tr>'}).join('');
-  return '<div class="scr"><table><tr><th>Day</th>'+ids.map(function(i){return '<th style="text-align:center">'+i+'</th>'}).join('')+'</tr>'+rows+'</table></div><div class="lg"><span><i style="background:var(--ok)"></i>Done</span><span><i style="background:var(--bad)"></i>Missed</span><span><i style="background:var(--c4)"></i>Open now</span><span class="muted">S1 9 AM · S2 1 PM · S3 5 PM (day supervisor, all done before 8 PM) · N1 8:30 PM (8 PM until 12 Dec) · N2 12 AM · N3 3:30 AM (night supervisor) · * = some gates covered by the day supervisor (N1 only, until 12 Dec) · C1 any time, once a day (Control Room)</span></div>'}
+  return '<div class="scr"><table><tr><th>Day</th>'+ids.map(function(i){return '<th style="text-align:center">'+i+'</th>'}).join('')+'</tr>'+rows+'</table></div><div class="lg"><span><i style="background:var(--ok)"></i>Done</span><span><i style="background:var(--warn)"></i>Partial (½, some gates but under the target)</span><span><i style="background:var(--bad)"></i>Missed (no gates)</span><span><i style="background:var(--c4)"></i>Open now</span><span class="muted">C1 any time, once a day (Control Room) · S1 9 AM · S2 1 PM · S3 5 PM (day supervisor, all done before 8 PM) · N1 8:30 PM (8 PM until 12 Dec) · N2 12 AM · N3 3:30 AM (night supervisor) · * = some gates covered by the day supervisor (N1 only, until 12 Dec)</span></div>'}
 function listModal(title,rows,fmt,empty){
   var d=modal('<h2>'+esc(title)+'</h2>'+(rows.length?'<div class="muted" style="margin-bottom:6px">'+rows.length+' found</div>'+rows.slice().sort(function(a,b){return (b.date+b.time).localeCompare(a.date+a.time)}).map(function(c){return '<div style="border-top:1px solid var(--line);padding:8px 0">'+fmt(c)+'</div>'}).join(''):'<div class="flag ok">'+esc(empty)+'</div>')+'<button class="btn o" id="lmx">Close</button>');
   $('#lmx',d).onclick=function(){d.remove()}}
 function roundReport(list){
-  var d=modal('<h2>Today\'s round report</h2>'+(list.length?list.slice().sort(function(a,b){return b.from.localeCompare(a.from)}).map(function(r){var who=r.role==='control'?'Control Room':r.nsup?'Night Supervisor':'Supervisor';
+  var d=modal('<h2>Today\'s round report</h2>'+(list.length?list.slice().sort(rCmp).map(function(r){var who=r.role==='control'?'Control Room':r.nsup?'Night Supervisor':'Supervisor';
     return '<div style="border-top:1px solid var(--line);padding:8px 0"><div class="row" style="justify-content:space-between"><span><b>'+esc(r.name)+'</b><br><small class="muted">'+who+' · '+esc(r.from)+' to '+esc(r.to)+'</small></span>'+rChip(r)+'</div>'+
       (r.status==='upcoming'?'<small class="muted">Not started yet.</small>':'<small>'+r.done+' of '+r.total+' gates checked'+(r.cover?' ('+r.cover+' covered by the day supervisor)':'')+(r.missing.length?'. <b>Not checked:</b> '+esc(r.missing.join(', ')):'. All gates checked.')+'</small>')+'</div>'}).join(''):'<div class="muted">No rounds today.</div>')+
-    '<div class="muted" style="font-size:12.5px;margin-top:6px">A round is done when at least '+Math.round((S.minCover||0.9)*100)+'% of gates are checked inside its time.</div><button class="btn o" id="rpx">Close</button>');
+    '<div class="muted" style="font-size:12.5px;margin-top:6px">A round is done when at least '+Math.round((S.minCover||0.9)*100)+'% of gates are checked inside its time. Some gates but fewer than that = Partial. No gates = Missed.</div><button class="btn o" id="rpx">Close</button>');
   $('#rpx',d).onclick=function(){d.remove()}}
 function missCard(TC,RL){
   var t=ymd(0),y=ymd(-1),nm=nowMin(),nightDate=nm>=1200?t:y,nextD=nightDate===t?null:t;
   var mn=function(c){var m=String(c.time).match(/(\d+):(\d+)/);return m?(+m[1])*60+(+m[2]):0};
   var dayS={},nS={};TC.forEach(function(c){if(c.date===t&&c.shift==='Day')dayS[c.post]=1;if(c.shift==='Night'&&((c.date===nightDate&&mn(c)>=720)||(nextD&&c.date===nextD&&mn(c)<720)))nS[c.post]=1});
   var posts=S.posts.filter(function(p){return p!=='Control Room'}),md=posts.filter(function(p){return !dayS[p]}),mnn=posts.filter(function(p){return !nS[p]});
-  var rm=(RL||[]).filter(function(r){return r.date===t&&r.status==='missed'});
+  var rm=(RL||[]).filter(function(r){return r.date===t&&(r.status==='missed'||r.status==='partial')}).sort(rCmp);
   var ch=function(l){return l.length?l.map(function(p){return '<span class="chip red">'+esc(p)+'</span>'}).join(' '):'<span class="chip grn">All gates checked</span>'};
-  return '<div class="card w2"><div class="ct">Gates not checked today</div><div class="cs">'+(nm<720?'Day shift checks usually start after 9 AM.':'Gates with no check recorded yet.')+'</div><div style="margin:6px 0"><b>Day shift ('+md.length+')</b><div class="lg" style="flex-wrap:wrap">'+ch(md)+'</div></div><div style="margin:6px 0"><b>Night shift ('+mnn.length+')</b><div class="lg" style="flex-wrap:wrap">'+ch(mnn)+'</div></div>'+rm.map(function(r){return '<div style="margin:6px 0"><b>Missed: '+esc(r.name)+' '+r.from+'-'+r.to+'</b> <small class="muted">'+r.done+' of '+r.total+' gates</small><div class="lg" style="flex-wrap:wrap">'+ch(r.missing)+'</div></div>'}).join('')+'</div>'}
+  return '<div class="card w2"><div class="ct">Gates not checked today</div><div class="cs">'+(nm<720?'Day shift checks usually start after 9 AM.':'Gates with no check recorded yet.')+'</div><div style="margin:6px 0"><b>Day shift ('+md.length+')</b><div class="lg" style="flex-wrap:wrap">'+ch(md)+'</div></div><div style="margin:6px 0"><b>Night shift ('+mnn.length+')</b><div class="lg" style="flex-wrap:wrap">'+ch(mnn)+'</div></div>'+rm.map(function(r){return '<div style="margin:6px 0"><b>'+(r.status==='partial'?'Partial: ':'Missed: ')+esc(r.name)+' '+r.from+'-'+r.to+'</b> <small class="muted">'+r.done+' of '+r.total+' gates</small><div class="lg" style="flex-wrap:wrap">'+ch(r.missing)+'</div></div>'}).join('')+'</div>'}
 function attendCard(TC){
   var t=ymd(0),y=ymd(-1),nm=nowMin(),EX=(window.SUP_CONFIG||{}).expected||{},nightDate=nm>=1200?t:y,nextD=nightDate===t?null:t;
   var mn=function(c){var m=String(c.time).match(/(\d+):(\d+)/);return m?(+m[1])*60+(+m[2]):0};
@@ -881,22 +882,22 @@ function todayBrief(TC,RL,CP,all,AL){
   var who=function(k,fallback){var p=P[k];return '<div style="display:flex;align-items:center;gap:10px;margin-bottom:4px">'+(p&&p.photo?'<img src="'+esc(p.photo)+'" alt="" style="width:44px;height:44px;border-radius:50%;object-fit:cover;border:2px solid var(--gold)">':'')+'<div><div class="ct">'+fallback+'</div><small class="muted">'+esc(p?p.name:'')+'</small></div></div>'};
   var cpT=CP.filter(function(c){return c.date===t});
   /* supervisor */
-  var sR=RL.filter(function(r){return r.date===t&&r.role==='supervisor'&&!r.nsup}).sort(function(a,b){return b.from.localeCompare(a.from)}),nR=RL.filter(function(r){return r.date===nightDay()&&r.nsup}).sort(function(a,b){return b.from.localeCompare(a.from)});
+  var sR=RL.filter(function(r){return r.date===t&&r.role==='supervisor'&&!r.nsup}).sort(rOrd_),nR=RL.filter(function(r){return r.date===nightDay()&&r.nsup}).sort(rOrd_);
   var nC=tc.filter(isN);
   var sC=tc.filter(isS),regs=cpT.filter(function(c){return c.id[0]==='R'});
   var regDone=regs.filter(function(c){return c.status==='done'||c.status==='late'}).length,regMiss=regs.filter(function(c){return c.status==='missed'}).length;
   var byN=function(i){return !!nn_&&String(((i.log||[])[0]||{}).by||i.raisedBy||'').trim().toLowerCase()===nn_},sI=all.filter(function(i){return String(i.created).slice(0,10)===t&&((i.log||[])[0]||{}).role==='supervisor'&&!byN(i)}),nI=all.filter(function(i){return String(i.created).slice(0,10)===t&&((i.log||[])[0]||{}).role==='supervisor'&&byN(i)});
   var sup=who('supervisor','Supervisor')+
-    sR.map(function(r){return row(esc(r.name),rChip(r),esc(r.from)+' to '+esc(r.to)+(r.status==='upcoming'?'':' · '+r.done+' of '+r.total+' gates'+(r.status!=='done'&&r.missing.length&&r.status!=='upcoming'?' · not yet: '+esc(r.missing.slice(0,4).join(', '))+(r.missing.length>4?'…':''):'')))}).join('')+
+    sR.map(function(r){return row(esc(r.name),rChip(r),esc(r.from)+' to '+esc(r.to)+(r.status==='upcoming'?'':' · '+r.done+' of '+r.total+' gates'+(r.status!=='done'&&r.missing.length&&r.status!=='upcoming'?(r.status==='open'?' · not yet: ':' · not checked: ')+esc(r.missing.slice(0,4).join(', '))+(r.missing.length>4?'…':''):'')))}).join('')+
     row('Gate checks today','<span class="chip">'+sC.length+'</span>',gates(sC)+' gates · last at '+(sC[0]?hm(sC[0].time)+' ('+esc(sC[0].post)+')':'none yet'))+
     row('Register photos','<span class="chip '+(regMiss?'red':regDone===regs.length&&regs.length?'grn':'')+'">'+regDone+' of '+regs.length+'</span>',regMiss?regMiss+' missed':(regs[0]?'due '+esc(regs[0].from)+' to '+esc(regs[0].to):''))+
     row('Issues he raised today','<span class="chip">'+sI.length+'</span>','');
   var nsc=who('nightsup','Night Supervisor')+
-    (nR.length?nR.map(function(r){return row(esc(r.name),rChip(r),esc(r.from)+' to '+esc(r.to)+(r.status==='upcoming'?'':' · '+r.done+' of '+r.total+' gates'+(r.cover?' · '+r.cover+' covered by day supervisor':'')+(r.status!=='done'&&r.missing.length&&r.status!=='upcoming'?' · not yet: '+esc(r.missing.slice(0,4).join(', '))+(r.missing.length>4?'…':''):'')))}).join(''):row('Night rounds','<span class="chip">–</span>','none today'))+
+    (nR.length?nR.map(function(r){return row(esc(r.name),rChip(r),esc(r.from)+' to '+esc(r.to)+(r.status==='upcoming'?'':' · '+r.done+' of '+r.total+' gates'+(r.cover?' · '+r.cover+' covered by day supervisor':'')+(r.status!=='done'&&r.missing.length&&r.status!=='upcoming'?(r.status==='open'?' · not yet: ':' · not checked: ')+esc(r.missing.slice(0,4).join(', '))+(r.missing.length>4?'…':''):'')))}).join(''):row('Night rounds','<span class="chip">–</span>','none today'))+
     row('Gate checks today','<span class="chip">'+nC.length+'</span>',gates(nC)+' gates · last at '+(nC[0]?hm(nC[0].time)+' ('+esc(nC[0].post)+')':'none yet'))+
     row('Issues he raised today','<span class="chip">'+nI.length+'</span>','');
   /* control room */
-  var cR=RL.filter(function(r){return r.date===t&&r.role==='control'});
+  var cR=RL.filter(function(r){return r.date===t&&r.role==='control'}).sort(rOrd_);
   var cC=tc.filter(isC),mat=cpT.filter(function(c){return c.id[0]==='M'});
   var lg=[];all.forEach(function(i){(i.log||[]).forEach(function(l){if(String(l.time).slice(0,10)===t&&l.role==='control')lg.push({i:i,l:l})})});
   var ack=lg.filter(function(x){return /Acknowledged|In progress/.test(x.l.action)}).length,sol=lg.filter(function(x){return x.l.action==='Solved'}).length;
@@ -917,7 +918,7 @@ function todayBrief(TC,RL,CP,all,AL){
   if(!R.progs.length&&!R.notes.length&&!nl.length)sp+='<div class="muted">Nothing special today. Normal schedule.</div>';
   /* needs attention */
   var need=[];
-  RL.filter(function(r){return r.date===(r.nsup?nightDay():t)&&r.status==='missed'}).forEach(function(r){need.push((r.role==='control'?'Control Room':r.nsup?'Night Supervisor':'Supervisor')+' missed the '+r.name.replace(/ \(.*\)/,'').toLowerCase()+' ('+r.done+' of '+r.total+' gates)')});
+  RL.filter(function(r){return r.date===(r.nsup?nightDay():t)&&(r.status==='missed'||r.status==='partial')}).sort(rOrd_).forEach(function(r){need.push((r.role==='control'?'Control Room':r.nsup?'Night Supervisor':'Supervisor')+(r.status==='partial'?' covered only part of the ':' missed the ')+r.name.replace(/ \(.*\)/,'').toLowerCase()+' ('+r.done+' of '+r.total+' gates)')});
   cpT.filter(function(c){return c.status==='missed'||c.status==='problem'}).forEach(function(c){need.push(c.name+' at '+c.post+': '+(c.status==='missed'?'missed':'problem found'))});
   if(ab.length)need.push({t:ab.length+' guard'+(ab.length>1?'s':'')+' absent today',k:'abs'});
   var od=all.filter(isOverdue);if(od.length)need.push({t:od.length+' issue'+(od.length>1?'s':'')+' unsolved for more than '+S.overdue+' hours',k:'overdue'});
@@ -925,7 +926,7 @@ function todayBrief(TC,RL,CP,all,AL){
   return '<div class="card w2" style="gap:12px"><div class="row" style="justify-content:space-between"><div><div class="ct" style="font-size:19px">Today, '+dShort(t)+'</div><div class="cs" style="margin-top:0">Updated '+hm(new Date(Date.now()+19800000).toISOString().replace('T',' '))+'</div></div><button class="btn o s" id="tbr">Refresh</button></div>'+
     (need.length?'<div class="flag" style="margin:0"><b>Needs attention</b><br>'+need.map(function(n){return typeof n==='string'?esc(n):'<a href="#" data-na="'+n.k+'" style="color:inherit">'+esc(n.t)+' ›</a>'}).join('<br>')+'</div>':'<div class="flag ok" style="margin:0">Nothing needs your attention right now.</div>')+
     '<div class="kpis">'+big('abs','Absent',ab.length,1)+big('late','Late',lt.length,0)+big('dbl','Double duty',db.length,1)+big('new','New faces',nw.length,0)+'</div>'+
-    '<div class="dg"><div class="card">'+sup+'</div><div class="card">'+nsc+'</div><div class="card">'+ctl+'</div><div class="card w2"><div class="ct">Special today</div>'+sp+'</div></div></div>'}
+    '<div class="dg"><div class="card">'+ctl+'</div><div class="card">'+sup+'</div><div class="card">'+nsc+'</div><div class="card w2"><div class="ct">Special today</div>'+sp+'</div></div></div>'}
 function viewHeadDash(){
   var m=$('#mn');m.classList.add('wide');var p=S.dp||'30',rg=dRange(p);
   m.innerHTML=DASH_CSS+'<div class="dh"><h2>Head Office dashboard</h2><div class="seg" id="dps"><button data-p="7"'+(p==='7'?' aria-pressed="true"':'')+'>7 days</button><button data-p="30"'+(p==='30'?' aria-pressed="true"':'')+'>30 days</button><button data-p="month"'+(p==='month'?' aria-pressed="true"':'')+'>This month</button></div></div><div id="hm" class="muted">Loading…</div>';
@@ -952,15 +953,15 @@ function viewHeadDash(){
     var slots=S.posts.length*2*days.length,done=Object.keys(map).length,agency={Sainik:0,Avenger:0};
     var RL=rs[2].ok?rs[2].rounds:[],ended=RL.filter(function(r){return r.status==='done'||r.status==='missed'}),rDone=ended.filter(function(r){return r.status==='done'}).length,rMiss=ended.length-rDone;
     var AL=rs[3].ok?rs[3].alerts:[];S.alerts=AL;
-    var td=ymd(0),todayRounds=RL.filter(function(r){return r.date===(r.nsup?nightDay():td)}),todayDone=todayRounds.filter(function(r){return r.status==='done'}).length,todayMiss=todayRounds.filter(function(r){return r.status==='missed'}).length,nextR=todayRounds.filter(function(r){return r.status==='open'||r.status==='upcoming'})[0];
-    var roundSub=todayMiss?todayMiss+' missed today':(nextR?(nextR.status==='open'?'open now: ':'next: ')+nextR.name.replace(/ \(.*\)/,'')+' '+nextR.from:'all rounds done');
+    var td=ymd(0),todayRounds=RL.filter(function(r){return r.date===(r.nsup?nightDay():td)}),todayDone=todayRounds.filter(function(r){return r.status==='done'}).length,todayMiss=todayRounds.filter(function(r){return r.status==='missed'}).length,todayPart=todayRounds.filter(function(r){return r.status==='partial'}).length,nextR=todayRounds.filter(function(r){return r.status==='open'||r.status==='upcoming'})[0];
+    var roundSub=todayMiss?todayMiss+' missed today'+(todayPart?' · '+todayPart+' partial':''):(todayPart?todayPart+' partial today':(nextR?(nextR.status==='open'?'open now: ':'next: ')+nextR.name.replace(/ \(.*\)/,'')+' '+nextR.from:'all rounds done'));
     var TC=rs[4]&&rs[4].ok?rs[4].checks:[];
     all.forEach(function(i){var f=(i.log||[]).some(function(l){return /Forwarded to Sainik/.test(l.remark||'')}),g=(i.log||[]).some(function(l){return /Forwarded to Avenger/.test(l.remark||'')});if(inP(i.created.slice(0,10))){if(f)agency.Sainik++;if(g)agency.Avenger++}});
     var tbl='<details><summary class="muted" style="cursor:pointer">View as table</summary><div class="scr"><table><tr><th>Day</th><th>Raised</th><th>Resolved</th></tr>'+days.map(function(d,i){return '<tr><td>'+dShort(d)+'</td><td>'+perDayR[i]+'</td><td>'+perDayS[i]+'</td></tr>'}).join('')+'</table></div></details>';
     S.dtab=S.dtab||'att';
     var html='<div class="dch">'+todayBrief(TC,RL,rs[5]&&rs[5].ok?rs[5].checkpoints:[],all,AL)+'<div class="ct" style="margin:18px 0 8px">Trends · '+(p==='7'?'last 7 days':p==='30'?'last 30 days':'this month')+'</div><div class="kpis">'+
       kpi('Issues',raised.length,'raised · '+solved.length+' resolved · '+open.length+' open'+(od.length?' ('+od.length+' overdue)':''),od.length?'var(--red)':'','issues')+
-      kpi("Today's rounds",todayDone+' of '+todayRounds.length,roundSub,todayMiss?'var(--red)':'','rounds')+
+      kpi("Today's rounds",todayDone+' of '+todayRounds.length,roundSub,todayMiss?'var(--red)':todayPart?'var(--warn)':'','rounds')+
       kpi('Absent found',abs,late?late+' late':'',abs?'var(--red)':'','absent')+
       kpi('Double duty',dbl.length,'same guard, other shift',dbl.length?'var(--red)':'','double')+
       kpi('Camera reports',cam.length,'seen on camera by Control Room','','camera')+
@@ -974,7 +975,7 @@ function viewHeadDash(){
       repeatCard(cs,raised)+responseCard(raised)+'</div>'+
       '<div class="dg tp'+(S.dtab==='rnd'?' on':'')+'" data-tp="rnd">'+
       (rs[5]&&rs[5].ok?cpCard(rs[5].checkpoints):'')+
-      '<div class="card w2"><div class="ct">Round discipline</div><div class="cs">Each round must reach at least '+Math.round((S.minCover||0.9)*100)+'% of gates inside its time. S1 to S3 = the three day supervisor rounds (morning, afternoon, evening), N1 to N3 = night supervisor rounds, C1 = Control Room round, once a day at any time.</div>'+roundMatrix(RL,days)+'</div>'+
+      '<div class="card w2"><div class="ct">Round discipline</div><div class="cs">Each round must reach at least '+Math.round((S.minCover||0.9)*100)+'% of gates inside its time. C1 = Control Room round, once a day at any time. S1 to S3 = the three day supervisor rounds (morning, afternoon, evening). N1 to N3 = night supervisor rounds. A round with some gates checked but under the target shows as Partial, not Missed.</div>'+roundMatrix(RL,days)+'</div>'+
       '<div class="card w2"><div class="ct">Round scan map</div><div class="cs">Which gates were checked, each day and shift</div>'+heatmap(days,S.posts,map)+'</div>'+'</div>'+
       '<div class="dg tp'+(S.dtab==='iss'?' on':'')+'" data-tp="iss">'+
       '<div class="card w2"><div class="ct">Issues raised vs resolved, per day</div><div class="lg"><span><i style="background:var(--c1)"></i>Raised</span><span><i style="background:var(--c2)"></i>Resolved</span></div>'+dailyChart(days,perDayR,perDayS)+tbl+'</div>'+
@@ -1015,7 +1016,7 @@ function openLogins(){
     if(!r.ok){$('#lgb',d).innerHTML='<span class="err">'+esc(r.error)+'</span>';return}
     var RN={head:'Head Office',control:'Control Room',supervisor:'Supervisor'},fm=function(t){return t?esc(t.slice(8,10)+'/'+t.slice(5,7)+' '+t.slice(11,16)):'never since tracking began'};
     $('#lgb',d).outerHTML='<div id="lgb"><div class="muted" style="margin-bottom:6px">Counted when someone uses the app, at most one line per person per 15 minutes. Tracking started when this was switched on, so older logins are not shown.</div>'+
-      '<div class="ct" style="font-size:15px">Last seen</div>'+r.users.map(function(u){return '<div class="row" style="justify-content:space-between;border-top:1px solid var(--line);padding:6px 0"><span><b>'+esc(u.name)+'</b><br><small class="muted">'+esc(RN[u.role]||u.role)+'</small></span><span class="chip '+(u.last?'grn':'yel')+'">'+fm(u.last)+'</span></div>'}).join('')+
+      '<div class="ct" style="font-size:15px">Last seen</div>'+r.users.slice().sort(function(a,b){var k={head:0,control:1,supervisor:2};return (k[a.role]!=null?k[a.role]:9)-(k[b.role]!=null?k[b.role]:9)}).map(function(u){return '<div class="row" style="justify-content:space-between;border-top:1px solid var(--line);padding:6px 0"><span><b>'+esc(u.name)+'</b><br><small class="muted">'+esc(RN[u.role]||u.role)+'</small></span><span class="chip '+(u.last?'grn':'yel')+'">'+fm(u.last)+'</span></div>'}).join('')+
       '<div class="ct" style="font-size:15px;margin-top:10px">Last 3 days</div>'+(r.recent.length?r.recent.map(function(x){return '<div class="row" style="justify-content:space-between;border-top:1px solid var(--line);padding:5px 0"><span>'+esc(x.name)+' <small class="muted">'+esc(RN[x.role]||x.role)+'</small></span><span>'+fm(x.time)+'</span></div>'}).join(''):'<div class="muted">Nothing recorded yet.</div>')+'</div>'})}
 /* ---------- checkpoints (timed duties) ---------- */
 function cpChip(c){var m={done:['grn','Done'],late:['grn','Done (late)'],problem:['red','Problem'],open:['yel','Open now'],missed:['red','Missed'],upcoming:['','Later']}[c.status]||['',c.status];return '<span class="chip '+m[0]+'">'+m[1]+'</span>'}
@@ -1051,14 +1052,19 @@ function confirmCp(c,done){
       b.disabled=false;b.textContent='Save';if(!r.ok){$('#cpe',d).textContent=r.error;return}
       toast('Saved');d.remove();openCheckpoints(done)})}}
 /* ---------- rounds and alerts ---------- */
-function rChip(r){if(r.status==='done'&&r.late)return '<span class="chip grn">Done (late)</span>';var m={done:['grn','Done'],open:['yel','Open now'],missed:['red','Missed'],upcoming:['','Later']}[r.status]||['',r.status];return '<span class="chip '+m[0]+'">'+m[1]+'</span>'}
+var RSEQ={C1:0,S1:1,S2:2,S3:3,N1:1,N2:2,N3:3};
+/* Display order: Control Room first, then the day supervisor, then the night supervisor; each in round sequence 1, 2, 3. */
+function rOrd(r){return (r.role==='control'?0:r.nsup?200:100)+(RSEQ[r.id]||0)}
+function rOrd_(a,b){return rOrd(a)-rOrd(b)}
+function rCmp(a,b){return a.date<b.date?-1:a.date>b.date?1:rOrd(a)-rOrd(b)}
+function rChip(r){if(r.status==='done'&&r.late)return '<span class="chip grn">Done (late)</span>';var m={done:['grn','Done'],open:['yel','Open now'],partial:['yel','Partial'],missed:['red','Missed'],upcoming:['','Later']}[r.status]||['',r.status];return '<span class="chip '+m[0]+'">'+m[1]+'</span>'}
 function roundsCard(list){
-  var t=ymd(0),y=ymd(-1),show=list.filter(function(r){return (r.date===t)||(r.date===y&&r.status!=='upcoming'&&(r.role==='control'||r.nsup))}).slice().reverse();
-  if(S.role==='control')show=show.filter(function(r){return r.date===t||r.status==='missed'||r.status==='open'||r.status==='done'});
+  var t=ymd(0),y=ymd(-1),show=list.filter(function(r){return (r.date===t)||(r.date===y&&r.status!=='upcoming'&&(r.role==='control'||r.nsup))}).slice().sort(rCmp);
+  if(S.role==='control')show=show.filter(function(r){return r.date===t||r.status==='missed'||r.status==='partial'||r.status==='open'||r.status==='done'});
   var open=show.filter(function(r){return r.status==='open'})[0];
   var h='<div class="card"><b>Rounds</b>'+(open?'<div class="flag ok" style="margin:0"><b>'+esc(open.name)+'</b> is open until '+esc(open.to)+'. '+open.done+' of '+open.total+' gates checked'+(open.missing.length?'. Still to check: '+esc(open.missing.slice(0,5).join(', '))+(open.missing.length>5?'…':''):'. All done.')+'</div><button class="btn s" data-tab-go="round">Start round</button>':'<div class="muted">No round is open right now.</div>');
   h+=show.map(function(r){return '<div class="row" style="justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding-top:6px"><span><b>'+esc(r.name)+'</b><br><small class="muted">'+(r.date===t?'':'Yesterday ')+esc(r.from)+' to '+esc(r.to)+(r.status==='upcoming'?'':' · '+r.done+' of '+r.total+' gates')+'</small></span>'+rChip(r)+'</div>'}).join('');
-  return h+'<div class="muted">A round counts as done when at least '+Math.round((S.minCover||0.9)*100)+'% of gates are checked inside its time.</div></div>'}
+  return h+'<div class="muted">A round counts as done when at least '+Math.round((S.minCover||0.9)*100)+'% of gates are checked inside its time. If some gates were checked but fewer than that, it shows as Partial. Missed means no gates were checked.</div></div>'}
 function alertsCard(list,n){
   n=n||6;var lv={high:'red',medium:'yel',info:''};
   return '<div class="card"><div class="row" style="justify-content:space-between"><b>Alerts</b>'+(list.length>n?'<button class="btn o s" id="aall">All alerts ('+list.length+')</button>':'')+'</div>'+
@@ -1083,12 +1089,13 @@ function openRounds(list){
   [].forEach.call(d.querySelectorAll('[data-tab-go]'),function(b){b.addEventListener('click',function(){d.remove()})});
   $('#rx',d).onclick=function(){d.remove()}}
 function openSupRounds(list,title){
-  var t=ymd(0),l=list.filter(function(r){return r.date===t||r.date===ymd(-1)});
+  var t=ymd(0),l=list.filter(function(r){return r.date===t||r.date===ymd(-1)}).sort(rCmp);
   listModal2(title||'Supervisor rounds',(l.length?l.map(function(r){return '<div style="border-top:1px solid var(--line);padding:8px 0"><div class="row" style="justify-content:space-between;gap:8px"><span><b>'+esc(r.name)+'</b><br><small class="muted">'+(r.date===t?'Today ':'Yesterday ')+esc(r.from)+' to '+esc(r.to)+(r.status==='upcoming'?'':' · '+r.done+' of '+r.total+' gates checked')+'</small></span>'+rChip(r)+'</div>'+(r.status!=='upcoming'&&r.missing.length?'<small class="muted">Not checked: '+esc(r.missing.join(', '))+'</small>':'')+'</div>'}).join(''):'<div class="muted">No supervisor rounds yet.</div>')+'<div class="muted" style="margin-top:6px">See each gate check and its photo in Today by gate.</div>')}
 function roundStats(list){
   var t=ymd(0),y=ymd(-1),mine=list.filter(function(r){return r.date===t||(r.date===y&&(r.role==='control'||r.nsup)&&r.status!=='upcoming')});
   var miss=mine.filter(function(r){return r.status==='missed'&&r.date===t||(r.status==='missed'&&r.date===y)}).length,open=mine.filter(function(r){return r.status==='open'})[0],today=list.filter(function(r){return r.date===t}),done=today.filter(function(r){return r.status==='done'}).length;
-  return {miss:miss,open:open,done:done,total:today.length}}
+  return {miss:miss,part:mine.filter(function(r){return r.status==='partial'}).length,open:open,done:done,total:today.length}}
+function rtile(key,label,st,openSub,okSub,noneSub){return ntile(key,label,st.open?'Open':(st.miss?st.miss:(st.part?st.part:st.done+'/'+st.total)),st.open?openSub:(st.miss?'missed'+(st.part?' · '+st.part+' partial':''):(st.part?'partial':(st.total?okSub:noneSub))),st.miss?'red':(st.part?'yel':(st.open?'yel':'grn')))}
 function ntile(key,label,count,sub,tone,badge){return '<button type="button" class="nt '+(tone||'')+'" data-n="'+key+'">'+(badge?'<span class="nb">'+badge+'</span>':'')+'<span class="nl">'+esc(label)+'</span><span class="nc">'+count+'</span><span class="ns">'+esc(sub||'')+'</span></button>'}
 function listModal2(title,html){var d=modal('<h2>'+esc(title)+'</h2>'+html+'<button class="btn o" id="lx">Close</button>');$('#lx',d).onclick=function(){d.remove()};return d}
 function viewHome(){
@@ -1110,7 +1117,7 @@ function viewHome(){
       if(inb.length)html+='<div class="card" style="border:2px solid var(--red)"><b>From the Control Room ('+inb.length+')</b><div class="muted" style="font-size:13px">Tap one, do it, then tap Done and write what you did.</div>'+inb.map(issueLine).join('')+'</div>';
       html+='<div class="card"><b>Round progress · '+sh+' shift</b>'+covLine(sh+' shift',S.posts.length-todo.length,S.posts.length)+
         (todo.length?'<div class="muted">Still to check:</div><div class="row">'+todo.slice(0,6).map(function(p){return '<button class="chip yel" style="border:0;font:inherit;font-weight:800" data-chk="'+esc(p)+'">'+esc(p)+'</button>'}).join('')+(todo.length>6?'<span class="muted">+'+(todo.length-6)+' more</span>':'')+'</div>':'<div class="flag ok">All gates checked this shift.</div>')+
-        '<div class="row"><button class="btn s" data-tab-go="round">Start round</button><button class="btn o s" data-tab-go="raise">'+(S.nightSup?'Camera report':'Raise issue')+'</button></div></div>'+'<div class="ng">'+(rs[2]&&rs[2].ok?(function(){var st=roundStats(rs[2].rounds);S.homeData={rounds:rs[2].rounds,mine:mine};return ntile('rounds','Rounds',st.open?'Open':(st.miss?st.miss:st.done+'/'+st.total),st.open?st.open.name:(st.miss?'missed':'done today'),st.miss?'red':(st.open?'yel':'grn'))})():'')+ntile('mine','My open issues',mine.length,mine.length?'tap to see':'all solved',mine.length?'yel':'grn')+(rs[4]&&rs[4].ok&&!S.nightSup?(function(){var due=cpDue(rs[4].checkpoints);S.homeData.cp=1;return ntile('cp','Checkpoints',due.length,due.length?'to confirm now':'nothing due',due.length?'yel':'grn')})():'')+'</div>'+rosterCard();
+        '<div class="row"><button class="btn s" data-tab-go="round">Start round</button><button class="btn o s" data-tab-go="raise">'+(S.nightSup?'Camera report':'Raise issue')+'</button></div></div>'+'<div class="ng">'+(rs[2]&&rs[2].ok?(function(){var st=roundStats(rs[2].rounds);S.homeData={rounds:rs[2].rounds,mine:mine};return rtile('rounds','Rounds',st,st.open?st.open.name:'','done today','done today')})():'')+ntile('mine','My open issues',mine.length,mine.length?'tap to see':'all solved',mine.length?'yel':'grn')+(rs[4]&&rs[4].ok&&!S.nightSup?(function(){var due=cpDue(rs[4].checkpoints);S.homeData.cp=1;return ntile('cp','Checkpoints',due.length,due.length?'to confirm now':'nothing due',due.length?'yel':'grn')})():'')+'</div>'+rosterCard();
     }else if(S.role==='control'){
       var un=openI.filter(function(i){return i.status==='Open'}),urg=openI.filter(function(i){return i.priority==='Urgent'});
       var al=rs[3]&&rs[3].ok?rs[3].alerts:[];S.alerts=al;
@@ -1121,9 +1128,9 @@ function viewHome(){
       html+='<div class="ng">'+
         ntile('notices','Head Office instructions',nl.length,nl.length?(newNote?newNote+' not yet noted':'in progress'):'nothing pending',newNote?'red':(nl.length?'yel':'grn'),newNote?'NEW':'')+
         ntile('alerts','Alerts',newAl,newAl?'new to review · '+al.length+' in all':al.length+' in all, all reviewed',hiAl?'red':(newAl?'yel':'grn'),hiAl?hiAl+' important':'')+
-        ntile('rounds','Rounds',st.open?'Open':(st.miss?st.miss:st.done+'/'+st.total),st.open?st.open.name:(st.miss?'missed':'done today'),st.miss?'red':(st.open?'yel':'grn'))+
-        ntile('srounds','Supervisor rounds',sst.open?'Open':(sst.miss?sst.miss:sst.done+'/'+sst.total),sst.open?sst.open.name+' · '+sst.open.done+' of '+sst.open.total+' gates':(sst.miss?'missed today':'done today'),sst.miss?'red':(sst.open?'yel':'grn'))+
-        ntile('nrounds','Night supervisor rounds',nst.open?'Open':(nst.miss?nst.miss:nst.done+'/'+nst.total),nst.open?nst.open.name+' · '+nst.open.done+' of '+nst.open.total+' gates':(nst.miss?'missed':(nst.total?'done today':'none yet')),nst.miss?'red':(nst.open?'yel':'grn'))+
+        rtile('rounds','Rounds',st,st.open?st.open.name:'','done today','done today')+
+        rtile('srounds','Supervisor rounds',sst,sst.open?sst.open.name+' · '+sst.open.done+' of '+sst.open.total+' gates':'','done today','done today')+
+        rtile('nrounds','Night supervisor rounds',nst,nst.open?nst.open.name+' · '+nst.open.done+' of '+nst.open.total+' gates':'','done today','none yet')+
         ntile('new','Not acknowledged',un.length,un.length?'issues waiting for you':'all acknowledged',un.length?'red':'grn')+
         ntile('open','Open issues',openI.length,urgN?urgN+' urgent':'none urgent',urgN?'red':(openI.length?'yel':'grn'))+
         ntile('overdue','Overdue',od.length,'unsolved over '+S.overdue+' h',od.length?'red':'grn')+

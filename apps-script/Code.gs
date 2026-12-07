@@ -710,7 +710,12 @@ function isNightSup_(name) {
 var NIGHT_OFF = ['Gate 2', 'Sarela Makan'];
 function requiredPosts_(night) { if (night) return requiredPosts_().filter(function (p) { return NIGHT_OFF.indexOf(p) < 0; }); return rows_('Posts').map(function (r) { return r.Post; }).filter(function (p) { return p && p !== 'Control Room'; }); }
 function dateAdd_(d, n) { var x = new Date(d + 'T12:00:00+05:30'); x.setDate(x.getDate() + n); return Utilities.formatDate(x, TZ, 'yyyy-MM-dd'); }
-/** Status of every round window on the given dates, newest first. */
+/** Display order inside one day: Control Room first, then the day supervisor, then the night supervisor, each in round sequence 1, 2, 3. */
+function roundOrd_(r) {
+  var seq = { C1: 0, S1: 1, S2: 2, S3: 3, N1: 1, N2: 2, N3: 3 }[r.id] || 0;
+  return (r.role === 'control' ? 0 : r.nsup ? 200 : 100) + seq;
+}
+/** Status of every round window on the given dates: newest day first, then in display order. A round with some gates checked but under min_cover is 'partial', not 'missed'. */
 function roundList_(dates, checks, rm) {
   var firstT = Infinity; rows_('Checks').forEach(function (c) { var x = ts_(c.Time); if (x < firstT) firstT = x; });
   var minCover = Number(settings_().min_cover) || 0.9, req = requiredPosts_(), now = new Date().getTime(), out = [];
@@ -730,12 +735,12 @@ function roundList_(dates, checks, rm) {
         var t = ts_(c.Time); if (t >= st && t <= lim) { if (!isNightMan && R.who === 'night') { if (!posts[c.Post]) cov_[c.Post] = 1; } else { delete cov_[c.Post]; } posts[c.Post] = 1; if (t > en) late = true; }
       });
       var rq = R.night ? req.filter(function (p) { return NIGHT_OFF.indexOf(p) < 0; }) : req;
-      var got = rq.filter(function (p) { return posts[p]; }), status = now < st ? 'upcoming' : now <= en ? 'open' : (got.length >= Math.ceil(rq.length * minCover) ? 'done' : (now <= lim ? 'open' : 'missed'));
+      var got = rq.filter(function (p) { return posts[p]; }), status = now < st ? 'upcoming' : now <= en ? 'open' : (got.length >= Math.ceil(rq.length * minCover) ? 'done' : (now <= lim ? 'open' : (got.length > 0 ? 'partial' : 'missed')));
       out.push({ id: R.id, role: R.role, name: R.name, date: d, from: covered ? R.coverFrom : R.from, to: R.to, status: status, late: late && status === 'done', done: got.length, total: rq.length,
         missing: rq.filter(function (p) { return !posts[p]; }), start: st, end: en, nsup: R.who === 'night', cover: Object.keys(cov_).length });
     });
   });
-  out.sort(function (a, b) { return b.start - a.start; });
+  out.sort(function (a, b) { return b.date < a.date ? 1 : b.date > a.date ? -1 : roundOrd_(a) - roundOrd_(b); });
   out.forEach(function (r) { delete r.start; });
   return out;
 }
@@ -893,7 +898,7 @@ function digestText_() {
   L.push('- Gates not checked, day shift: ' + (noDay.length ? noDay.join(', ') : 'none'));
   L.push('- Gates not checked, night shift: ' + (noNight.length ? noNight.join(', ') : 'none'));
   L.push('');
-  var rl = roundList_([y, t], all.filter(function (c) { return c.Date >= dateAdd_(y, -1); }), rm).filter(function (r) { return r.date === y || r.id === 'C1'; }).reverse();
+  var rl = roundList_([y, t], all.filter(function (c) { return c.Date >= dateAdd_(y, -1); }), rm).filter(function (r) { return r.date === y || r.id === 'C1'; }).sort(function (a, b) { return roundOrd_(a) - roundOrd_(b); });
   var cpm = cpList_([y], cpRows_().filter(function (c) { return c.Date === y; })).filter(function (c) { return c.status === 'missed' || c.status === 'problem'; });
   L.push('CHECKPOINTS');
   L.push('- ' + (cpm.length ? cpm.map(function (c) { return c.name + ' at ' + c.post + ': ' + (c.status === 'missed' ? 'MISSED' : 'PROBLEM'); }).join('; ') : 'All confirmed yesterday'));
@@ -901,7 +906,7 @@ function digestText_() {
   L.push('ROUNDS');
   rl.forEach(function (r) {
     var who = r.role === 'control' ? 'Control Room' : r.nsup ? 'Night Supervisor' : 'Supervisor';
-    L.push('- ' + (r.date === t ? 'This morning' : 'Yesterday') + ' ' + r.name + ' (' + who + ', ' + r.from + ' to ' + r.to + '): ' + (r.status === 'done' ? 'DONE' : r.status === 'missed' ? 'MISSED' : r.status) + ', ' + r.done + ' of ' + r.total + ' gates' + (r.status === 'missed' && r.missing.length ? '. Not checked: ' + r.missing.join(', ') : ''));
+    L.push('- ' + (r.date === t ? 'This morning' : 'Yesterday') + ' ' + r.name + ' (' + who + ', ' + r.from + ' to ' + r.to + '): ' + (r.status === 'done' ? 'DONE' : r.status === 'missed' ? 'MISSED' : r.status === 'partial' ? 'PARTIAL' : r.status) + ', ' + r.done + ' of ' + r.total + ' gates' + ((r.status === 'missed' || r.status === 'partial') && r.missing.length ? '. Not checked: ' + r.missing.join(', ') : ''));
   });
   L.push('');
   var issues = rows_('Issues'), logs = rows_('Log'), od = Number(st.overdue_hours) || 24, nowT = new Date().getTime();
@@ -924,7 +929,7 @@ function digestText_() {
   L.push('');
   L.push('Open the app: https://urzhusain.github.io/gate-rosters/supervisor/');
   L.push('(Automatic daily message from Aljamea Security Control.)');
-  return { subject: 'Security summary ' + y + ': ' + absent.length + ' absent, ' + (rl.filter(function (r) { return r.status === 'missed'; }).length) + ' rounds missed, ' + open.length + ' issues open', body: L.join('\n') };
+  return { subject: 'Security summary ' + y + ': ' + absent.length + ' absent, ' + (rl.filter(function (r) { return r.status === 'missed'; }).length) + ' rounds missed' + (rl.filter(function (r) { return r.status === 'partial'; }).length ? ', ' + rl.filter(function (r) { return r.status === 'partial'; }).length + ' partial' : '') + ', ' + open.length + ' issues open', body: L.join('\n') };
 }
 function dailyDigest() {
   var st = settings_(), to = String(st.alert_email || '').trim();
@@ -948,8 +953,8 @@ function alertTick_() {
   var today = today_(), rm = roleMap_(), from = dateAdd_(today, -2);
   var list = roundList_([today, dateAdd_(today, -1)], rows_('Checks').filter(function (c) { return c.Date >= from; }), rm);
   list.forEach(function (r) {
-    if (r.status !== 'missed' || nowT - r.end > 6 * 3600000) return;
-    addAlert_('round', 'round:' + (r.id === 'C1' ? 'C4' : r.id) + ':' + r.date, 'high', 'Missed round: ' + r.name + ' (' + (r.role === 'control' ? 'Control Room' : r.nsup ? 'Night Supervisor' : 'Supervisor') + '), ' + r.date + ' ' + r.from + ' to ' + r.to + '. Only ' + r.done + ' of ' + r.total + ' gates checked. Not checked: ' + r.missing.slice(0, 6).join(', ') + (r.missing.length > 6 ? '…' : ''), 'control,head');
+    if ((r.status !== 'missed' && r.status !== 'partial') || nowT - r.end > 6 * 3600000) return;
+    addAlert_('round', 'round:' + (r.id === 'C1' ? 'C4' : r.id) + ':' + r.date, r.status === 'partial' ? 'medium' : 'high', (r.status === 'partial' ? 'Partial round: ' : 'Missed round: ') + r.name + ' (' + (r.role === 'control' ? 'Control Room' : r.nsup ? 'Night Supervisor' : 'Supervisor') + '), ' + r.date + ' ' + r.from + ' to ' + r.to + '. ' + (r.status === 'partial' ? 'Partly done: ' : 'Only ') + r.done + ' of ' + r.total + ' gates checked. Not checked: ' + r.missing.slice(0, 6).join(', ') + (r.missing.length > 6 ? '…' : ''), 'control,head');
   });
   try {
     cpList_([today, dateAdd_(today, -1)], cpRows_().filter(function (c) { return c.Date >= from; })).forEach(function (c) {
