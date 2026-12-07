@@ -7,7 +7,7 @@
 <meta property="og:image" content="https://urzhusain.github.io/gate-rosters/supervisor/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:url" content="https://urzhusain.github.io/gate-rosters/supervisor/"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="../assets/icon-180.png"><link rel="apple-touch-icon" href="../assets/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Gujarati:wght@400;600;700&family=Public+Sans:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700;800&display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700;800&display=swap"></noscript>
 <style>
 :root{--bg:#F4F4F1;--fg:#16191E;--mute:#5B616A;--line:#D8D7D0;--card:#fff;--navy:#1F3A5F;--on:#fff;--gold:#F2B84B;--red:#B91C1C;--redbg:#FDE9D9;--grn:#166534;--grnbg:#E4F2E4;--yel:#8A5A00;--yelbg:#FFF2CC;--blu:#1E4E8C;--blubg:#E4ECF7;
  --f:'Public Sans','Noto Sans Gujarati',system-ui,-apple-system,'Segoe UI',sans-serif}
@@ -99,7 +99,7 @@ input:focus,select:focus,textarea:focus{outline:3px solid var(--gold);outline-of
 @media (prefers-color-scheme:dark){.logo-l{display:none}.logo-d{display:inline-block}}
 </style></head><body>
 <div id="app"></div>
-<script>document.write('<script src="config.js?t='+Date.now()+'"><\/script><script src="../config.js?t='+Date.now()+'"><\/script>')</script>
+<script>var CV=Math.floor(Date.now()/3e5);document.write('<script src="config.js?t='+CV+'"><\/script><script src="../config.js?t='+CV+'"><\/script>')</script>
 <script>
 var API=(window.SUP_CONFIG||{}).apiUrl||'';
 var S={phone:'',pin:'',name:'',role:'',posts:[],guards:[],overdue:24,tab:'',issues:null,checks:null,shift:'',filter:'',busy:false};
@@ -260,11 +260,13 @@ function viewLogin(msg){
     S.pin=p;S.phone=$('#ph0').value.replace(/\D/g,'').slice(-10);$('#lg').disabled=true;$('#lg').textContent='Checking…';
     call('bootstrap').then(function(r){
       if(!r.ok){S.pin='';viewLogin(r.error);return}
-      store('pin',p);store('phone',S.phone);store('name',r.name);S.name=r.name;S.role=r.role;S.realRole=r.role==='head'?'head':'';S.allposts=r.posts;S.posts=r.posts.filter(function(p){return p!=='Control Room'});S.guards=r.guards;S.overdue=r.overdueHours;S.minCover=r.minCover;S.nightSup=!!r.nightSup;S.nightOff=r.nightOff||['Gate 2','Sarela Makan'];S.boardToken=r.boardToken||'';S.boardLinks=r.boardLinks||[];S.gates=r.gates||[];
+      store('pin',p);store('phone',S.phone);store('name',r.name);applyBoot(r);
       S.shift=defShift();S.tab=store('draft_raise')?'raise':'home';S.filter=r.role==='head'?'overdue':'open';
       main()})};
 }
-function logout(){S.viewMgr=null;S.mgrList=null;S.realName='';S.pin='';S.phone='';S.role='';S.realRole='';store('pin','');store('phone','');store('name','');viewLogin()}
+/* What the server sends at sign-in. A copy is kept on the device so the app opens instantly next time, then refreshes quietly. */
+function applyBoot(r){S.name=r.name;S.role=r.role;S.realRole=r.role==='head'?'head':'';S.allposts=r.posts;S.posts=r.posts.filter(function(p){return p!=='Control Room'});S.guards=r.guards;S.overdue=r.overdueHours;S.minCover=r.minCover;S.nightSup=!!r.nightSup;S.nightOff=r.nightOff||['Gate 2','Sarela Makan'];S.boardToken=r.boardToken||'';S.boardLinks=r.boardLinks||[];S.gates=r.gates||[];try{store('boot',JSON.stringify(r))}catch(e){}}
+function logout(){store('boot','');S.viewMgr=null;S.mgrList=null;S.realName='';S.pin='';S.phone='';S.role='';S.realRole='';store('pin','');store('phone','');store('name','');viewLogin()}
 
 /* ---------- shell ---------- */
 function tabsFor(){
@@ -1255,5 +1257,9 @@ function viewRoster(){
 }
 
 /* ---------- start ---------- */
-if(store('pin')&&store('name')&&API){S.pin=store('pin');S.phone=store('phone')||'';S.name=store('name');viewLogin();$('#lg').click()}else viewLogin(API?'':'Not connected yet. Setup is pending.');
+if(store('pin')&&store('name')&&API){S.pin=store('pin');S.phone=store('phone')||'';S.name=store('name');var bc=null;try{bc=JSON.parse(store('boot')||'null')}catch(e){}
+  if(bc&&bc.ok&&bc.posts&&bc.role){applyBoot(bc);S.shift=defShift();S.tab=store('draft_raise')?'raise':'home';S.filter=bc.role==='head'?'overdue':'open';main();
+    call('bootstrap').then(function(r){if(r===NOCONN)return;if(r.ok){applyBoot(r)}else{S.pin='';store('boot','');viewLogin(r.error)}})}
+  else{viewLogin();$('#lg').click()}}else viewLogin(API?'':'Not connected yet. Setup is pending.');
+if('serviceWorker' in navigator&&location.protocol==='https:'){window.addEventListener('load',function(){navigator.serviceWorker.register('../sw.js').catch(function(){})})}
 </script></body></html>
