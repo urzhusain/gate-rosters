@@ -75,16 +75,21 @@ function effStart_(c, all) {
   }
   return s;
 }
+/** A scan in the handover hour (8-9 PM or 8-9 AM) is the outgoing man finishing or the incoming man arriving. It never proves a second duty. */
+function isHand_(c) { var x = clockMin_(c.Time); return (x >= 1200 && x < 1260) || (x >= 480 && x < 540); }
 function hm_(t) { return String(t).slice(11, 16).replace(/^(\d):/, '0$1:'); }
 /** Double duty = the guard was ALSO on post in the shift just before this one (night then day, or day then night).
  *  Working a different shift from his registered one, with the previous shift off, is only a shift change. */
-function dutyFlag_(g, c, all) {
+function dutyFlag_(g, c, all, everyone) {
   if (!g || isAbsent_(c.Presence)) return '';
   c.GuardId = c.GuardId || g.ID;
+  everyone = everyone || all;
   var start = effStart_(c, all), prev = start - 12 * 3600 * 1000;
-  for (var i = all.length - 1; i >= 0; i--) {
+  /* Not double duty: (1) this scan or the earlier one is only a handover-hour scan, (2) another guard was also scanned at this gate in this same shift, so he is not the one holding the post. */
+  var otherHere = isHand_(c) || everyone.some(function (q) { return q.GuardId !== g.ID && q.Post === c.Post && !isAbsent_(q.Presence) && !isHand_(q) && shiftStart_(q) === shiftStart_(c); });
+  for (var i = all.length - 1; i >= 0 && !otherHere; i--) {
     var p = all[i];
-    if (p.GuardId !== g.ID || isAbsent_(p.Presence) || p.Time === c.Time) continue;
+    if (p.GuardId !== g.ID || isAbsent_(p.Presence) || p.Time === c.Time || isHand_(p)) continue;
     if (effStart_(p, all) === prev)
       return 'DOUBLE DUTY: ' + g.Name + ' was also on post in the previous ' + (new Date(prev + 5.5 * 3600 * 1000).getUTCHours() === 8 ? 'Day' : 'Night') + ' shift (' + p.Post + ', ' + String(p.Date).slice(5) + ' at ' + hm_(p.Time) + ') and is on post again in this ' + c.Shift + ' shift.';
   }
@@ -135,7 +140,7 @@ function repairFlags() {
   });
   all.forEach(function (c) {
     var parts = String(c.Flags || '').split(' | ').filter(function (x) { return x && x.indexOf('DOUBLE DUTY') !== 0 && x.indexOf('SHIFT CHANGE') !== 0; });
-    var g = gmap[c.GuardId], df = g ? dutyFlag_(g, c, byG[c.GuardId] || []) : '';
+    var g = gmap[c.GuardId], df = g ? dutyFlag_(g, c, byG[c.GuardId] || [], all) : '';
     if (df) parts.push(df);
     var nf = parts.join(' | ');
     if (nf !== String(c.Flags || '')) { sh.getRange(c._row, iF).setValue(nf); n++; }
@@ -556,7 +561,7 @@ function submitCheck_(q, by, role) {
   if (guard && onPost) {
     var seen = all.some(function (c) { return c.GuardId === guard.ID && c.Presence !== 'Absent'; });
     if (!seen) flags.push('NEW GUARD: first time on record. Ask his agency for his ID proof.');
-    var df = dutyFlag_(guard, { Date: date, Shift: shift, Time: t, Presence: presence }, all);
+    var df = dutyFlag_(guard, { Date: date, Shift: shift, Time: t, Presence: presence, Post: post }, all);
     if (df) flags.push(df);
     if (guard.Agency !== 'Inhouse' && (guard.RegularShift !== shift || guard.RegularPost !== post)) {
       /* Agencies move their men between gates and shifts as they like; keep his usual post and shift up to date without a warning. */
